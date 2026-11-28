@@ -128,7 +128,7 @@ const USAGE_WAVE_NAMES = new Set([
   "trackPendingRequest", "getActiveRequests", "saveRequestUsage", "getUsageHistory",
   "getUsageStats", "getKeyUsageStats", "touchKeyLastUsed", "getUsageDailySince",
   "getKeyWindowsSince", // migration 025 — the rate gate's per-key window sum
-  "getChartData", "appendRequestLog", "getRecentLogs",
+  "getChartData", "appendRequestLog", "getRecentLogs", "getRecentAttempts", // W2 — the attempt ledger reader
   "getFilteredSeries", "getBreakdown", "getStackedSeries", "getPercentiles", "getProviderHealthFrame",
   "getKpis", "getInsights", "getLedgerRows", "getExportCursor",
   "getComboUsage", // v0.9.40: per-combo attribution aggregation (migration 015)

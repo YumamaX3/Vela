@@ -25,6 +25,7 @@ import { EventEmitter } from "events";
 import { getMysqlAdapter } from "../../mysql/adapter.js";
 import { parseJson, stringifyJson } from "../../helpers/jsonCol.js";
 import { deriveStatusClass } from "../../../usageStatus.js";
+import { createRequestLedger, readRecentAttempts } from "../../requestLedger.js";
 import * as log from "@/sse/utils/logger.js";
 
 // Usage Observatory W1-B (plans/mirror-usage-observatory/SEALED-PLAN.md W1.3):
@@ -1061,8 +1062,26 @@ function formatLogDate(date = new Date()) {
   return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-// No-op: request log is now derived from usageHistory table on read.
-export async function appendRequestLog() {}
+// W2 — the durable request ledger. One buffered instance per harbor; the
+// flusher owns the write timer, so the request path only enqueues.
+const requestLedger = createRequestLedger({ getAdapter: () => getMysqlAdapter(), dialect: "mysql" });
+
+// W2 — append to the durable request ledger (coalesced PENDING+terminal, one
+// row per attempt). Fire-and-forget: the buffered flusher owns the write.
+export async function appendRequestLog(entry) {
+  requestLedger.append(entry);
+}
+
+/** Flush the buffer now — tests and graceful shutdown only. */
+export async function flushRequestLog() {
+  await requestLedger.flush();
+}
+
+/** Newest attempts, newest-first — the failed-request dashboard's store seam. */
+export async function getRecentAttempts(limit = 100) {
+  const db = await getMysqlAdapter();
+  return readRecentAttempts(db, limit);
+}
 
 export async function getRecentLogs(limit = 200) {
   try {

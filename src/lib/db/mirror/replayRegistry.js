@@ -16,7 +16,8 @@
 //   exempt             never mirrored via arg-replay: usage rows flow through
 //     the divergence sweep + watermark resync (saveRequestUsage), buffered
 //     flush writes are uncaptureable at facade return (saveRequestDetail),
-//     appendRequestLog is a no-op stub kept for contract stability.
+//     appendRequestLog buffers into requestAttempts (W2 ledger) and is
+//     flush-owned, so nothing exists to replay at facade return.
 //
 // The registry is pure data + a lookup — no adapter access — so it sits in
 // src/lib/db/mirror/ (the orchestration layer) without tripping the census
@@ -97,7 +98,7 @@ export const REPLAY_CLASSES = {
 
   saveRequestUsage: REPLAY_CLASS.EXEMPT, // divergence sweep + usage watermark resync
   saveRequestDetail: REPLAY_CLASS.EXEMPT, // writeBuffer → flush mints ids at flush time — uncaptureable (Phase 10)
-  appendRequestLog: REPLAY_CLASS.EXEMPT, // no-op stub kept for contract stability
+  appendRequestLog: REPLAY_CLASS.EXEMPT, // W2 buffered attempt ledger — flush-owned
 };
 
 /** Classify a barrel writer by name. Returns null for reads/unknown names. */

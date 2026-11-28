@@ -3,6 +3,7 @@ import { getAdapter } from "../../driver.js";
 import { parseJson, stringifyJson } from "../../helpers/jsonCol.js";
 import { getMeta, setMeta } from "../../helpers/metaStore.js";
 import { deriveStatusClass } from "../../../usageStatus.js";
+import { createRequestLedger, readRecentAttempts } from "../../requestLedger.js";
 // M6 §3 — the voyage stamp for the ledger row. RELATIVE, matching this
 // file's own convention (../../driver.js): the db layer never uses the "@/"
 // alias, and open-sse/executors/base.js:14-22 records what that alias costs
@@ -21,6 +22,10 @@ import * as log from "@/sse/utils/logger.js";
 //   meta.rtkSavedCostUsd — tokensSavedEst × the request's own model input
 //     rate via the pricing chain at write time; null when unpriceable
 //   latencyBuckets — 7 fixed log-scale edges (sealed plan item 6)
+// W2 — the durable request ledger. One buffered instance per harbor; the
+// flusher owns the write timer, so the request path only enqueues.
+const requestLedger = createRequestLedger({ getAdapter: () => getAdapter(), dialect: "sqlite" });
+
 function latencyBucketOf(latencyMs) {
   const n = Number(latencyMs);
   if (!Number.isFinite(n) || n < 0) return null;
@@ -1069,8 +1074,22 @@ function formatLogDate(date = new Date()) {
   return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-// No-op: request log is now derived from usageHistory table on read.
-export async function appendRequestLog() {}
+// W2 — append to the durable request ledger (coalesced PENDING+terminal, one
+// row per attempt). Fire-and-forget: the buffered flusher owns the write.
+export async function appendRequestLog(entry) {
+  requestLedger.append(entry);
+}
+
+/** Flush the buffer now — tests and graceful shutdown only. */
+export async function flushRequestLog() {
+  await requestLedger.flush();
+}
+
+/** Newest attempts, newest-first — the failed-request dashboard's store seam. */
+export async function getRecentAttempts(limit = 100) {
+  const db = await getAdapter();
+  return readRecentAttempts(db, limit);
+}
 
 export async function getRecentLogs(limit = 200) {
   try {

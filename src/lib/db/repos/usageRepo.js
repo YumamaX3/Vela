@@ -20,6 +20,8 @@ export const getUsageDailySince = bound.getUsageDailySince;
 export const getKeyWindowsSince = bound.getKeyWindowsSince;
 export const getChartData = bound.getChartData;
 export const appendRequestLog = bound.appendRequestLog;
+// W2 — the durable request-attempt ledger's reader (coalesced rows, newest-first).
+export const getRecentAttempts = bound.getRecentAttempts;
 export const getRecentLogs = bound.getRecentLogs;
 // Usage Observatory W1-C — the 7-function aggregation layer (sealed plan
 // item 4). getExportCursor returns the async iterator; under the mysql
