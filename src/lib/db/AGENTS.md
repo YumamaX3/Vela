@@ -1,6 +1,6 @@
 # src/lib/db
 
-The storage layer: one SQLite primary (optionally mirrored to MariaDB), **24 declared tables** (measured 2026-10-28 — `Object.keys(TABLES).length`), a versioned migration chain (**23 migrations, `SCHEMA_VERSION = 23`**), facades bound by posture, and an encrypted backup engine. Everything that persists lives behind this directory. New code imports `@/lib/db/index.js` — never `driver.js`.
+The storage layer: one SQLite primary (optionally mirrored to MariaDB), **30 declared tables** (measured 2026-11-28 — `Object.keys(TABLES).length`), a versioned migration chain (**31 migrations, `SCHEMA_VERSION = 31`**), facades bound by posture, and an encrypted backup engine. Everything that persists lives behind this directory. New code imports `@/lib/db/index.js` — never `driver.js`.
 
 ## The rooms
 
@@ -10,7 +10,7 @@ The storage layer: one SQLite primary (optionally mirrored to MariaDB), **24 dec
 | `paths.js` | `DATA_DIR/db/data.sqlite`, `DATA_DIR/db/backups`, the legacy-JSON paths |
 | `schema.js` | `SCHEMA_VERSION`, `PRAGMA_SQL`, `TABLES` — the declarative schema both harbors derive from |
 | `migrate.js` | `runMigrationOnce` — versioned chain → additive sync → one-time legacy JSON import |
-| `migrations/` | `001`–`023`, each `{ version, name, up, down }`; registry in `migrations/index.js` |
+| `migrations/` | `001`–`031`, each `{ version, name, up, down }`; registry in `migrations/index.js` |
 | `adapters/` | `bunSqliteAdapter.js`, `betterSqliteAdapter.js`, `nodeSqliteAdapter.js`, `sqljsAdapter.js` |
 | `index.js` | Pure re-export barrel. No SQL, no adapter access. |
 | `repos/bind.js` | The posture seam: `getDbMode`, `bindFacade`, `assertMysqlReachable`, `assertHarborBound` |
@@ -92,7 +92,7 @@ Rules that follow:
 
 ## Migrations
 
-`SCHEMA_VERSION` lives in `schema.js` (currently **16**). Bump it by +1 for any change to `TABLES`. Forgetting to bump skips the pre-change safety backup; it does not break the additive sync.
+`SCHEMA_VERSION` lives in `schema.js` (currently **31**). Bump it by +1 for any change to `TABLES`. Forgetting to bump skips the pre-change safety backup; it does not break the additive sync.
 
 A migration file exports `{ version, name, up(db), down(db) }` (default export is fine — `migrations/index.js` normalizes with `.default || m`). `runMigrationOnce(adapter)`, guarded by a `WeakSet`, runs in this order:
 
@@ -103,7 +103,7 @@ A migration file exports `{ version, name, up(db), down(db) }` (default export i
 5. **Additive sync** (`syncSchemaFromTables`) — `CREATE TABLE IF NOT EXISTS` for each `TABLES` entry, `PRAGMA table_info` diff to `ALTER TABLE … ADD COLUMN` (with `PRIMARY KEY`/`UNIQUE` stripped, since SQLite forbids them in ADD COLUMN), then each declared index.
 6. Stamp `backupSchemaVersion`, then run the **one-time legacy JSON import** if the DB was fresh, the legacy files exist, and `DATA_DIR/db/.migrated-from-json` is absent: back the JSON up, import everything plus `tombstoneLegacyKeys`/`scrubPlaintextUsage` in one transaction, write the marker. A row-count mismatch throws `MigrationAborted` → the transaction rolls back, the legacy JSON stays, no marker is written, and the next boot retries.
 
-> ⚠️ **`TABLES` is not the whole schema.** It holds 18 tables. Three are not in it: `outbox` (006) and `mirrorSeq` (007) are deliberately sqlite-only — the mirror's own op-log must never be bootstrapped onto the twin — but **`fallbackRules` (012, v2 columns from 014) is drift**: the additive sync cannot supply its columns and `mysql/bootstrap.js` cannot create it, so its columns exist only if the versioned chain ran. If you add a table, add it to `TABLES` unless it is genuinely sqlite-only bookkeeping.
+> ⚠️ **`TABLES` is not the whole schema.** It holds 30 tables. Three are not in it: `outbox` (006) and `mirrorSeq` (007) are deliberately sqlite-only — the mirror's own op-log must never be bootstrapped onto the twin — but **`fallbackRules` (012, v2 columns from 014) is drift**: the additive sync cannot supply its columns and `mysql/bootstrap.js` cannot create it, so its columns exist only if the versioned chain ran. If you add a table, add it to `TABLES` unless it is genuinely sqlite-only bookkeeping.
 
 The MariaDB harbor **never runs versioned migrations**: `mysql/bootstrap.js` brings a foreign schema to `TABLES` parity by additive diff over `information_schema` (create table, add column, add index — never drop), plus two one-time DML closures tracked in `_meta` (`mysqlSecurityClosures`, `mysqlM008Backfill`). `ddlMap.js` translates the dialect: indexed/primary TEXT → `VARCHAR(191)`, `AUTOINCREMENT` → `BIGINT AUTO_INCREMENT`, `REAL` → `DECIMAL(12,6)`, partial indexes → plain keys, every identifier backticked (`key` is reserved).
 
@@ -125,6 +125,8 @@ The MariaDB harbor **never runs versioned migrations**: `mysql/bootstrap.js` bri
 | 014 | fallback-rules-v2-triggers | Typed triggers + `targetModels` |
 | 015 | combo-usage-attribution | Combo attribution (filename says `015-combo-usage.js`) |
 | 016 | auth-sessions-audit | `authSessions`/`authFailures`/`authAuditLog` |
+
+017–031 continue the chain (filenames): `auth-users`, `log-events`, `circuit-breaker-keys`, `guardrails`, `credential-vault`, `semantic-cache`, `plans`, `key-access`, `key-rate-dimensions`, `guardrail-prompts`, `policy-kinds`, `user-totp`, `security-log-trust-inbox`, `proxy-console-telemetry`, and `031-campaign-union` — which adds `users`, `requestAttempts`, and the nullable tenant columns. `migrations/index.js` is the registry; 031 is the latest.
 
 ## The mirror
 
