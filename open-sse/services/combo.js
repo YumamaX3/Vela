@@ -10,21 +10,7 @@ import { extractTextContent } from "../transformer/translator/formats/gemini.js"
 import { buildFallbackChain } from "./fallbackRuleMatcher.js";
 import { parseModel } from "./model.js";
 import { peekStreamForContent, reconstructStream, isNoRetryFinish } from "./emptyFailover.js";
-
-// Conservative pre-call token estimate — chars / 4 (en-ish worst case).
-// Only catches gross context overflows; never blocks borderline requests.
-function estimateInputTokens(body) {
-  let text = "";
-  try {
-    const messages = body?.messages || [];
-    for (const m of messages) {
-      const c = m?.content;
-      if (typeof c === "string") text += c + " ";
-      else if (Array.isArray(c)) for (const part of c) if (part?.text) text += part.text + " ";
-    }
-  } catch { /* fail-open: estimate 0 */ }
-  return Math.ceil(text.length / 4);
-}
+import { estimateHistoryCost } from "./contextFit.js";
 
 // Per-request opt-out: body.vela_disable_fallback_rules === true skips ALL
 // operator fallback-rule expansion (both pre-call and post-failure).
@@ -412,7 +398,7 @@ export async function handleComboChat({ body, models, handleSingleModel, log, co
     const rules = await loadRules();
     if (rules.length > 0) {
       // Pre-call context-window detection (cheap estimator).
-      const inputTokens = estimateInputTokens(body);
+      const inputTokens = estimateHistoryCost(body);
       const headCaps = getCapabilitiesForModel(String(models?.[0] || rotatedModels[0] || ""));
       const contextLimit = headCaps?.contextWindow || 0;
       const preChain = buildFallbackChain(rules, { inputTokens, contextLimit });
