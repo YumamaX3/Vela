@@ -2,8 +2,14 @@
 // Request Ledger — every request that crossed the gateway, in one ledger.
 //
 // Carried from the v0.9.44 Request Logs room, re-homed into the Log Harbor and
-// re-inked to the house tokens. The data source is unchanged — the pipe-
-// delimited lines /api/usage/logs has always returned.
+// re-inked to the house tokens. W3 of the five-current carry re-pointed the
+// data seam: the durable `/api/logs/attempts` door (the W2 requestAttempts
+// ledger, one coalesced row per attempt) is the primary source, and the legacy
+// pipe-delimited `/api/usage/logs` text door is the fail-open fallback when
+// the attempts route cannot answer. The row contract differs between the two
+// doors, so `parseLog` learns both shapes — attempts rows arrive as JSON with
+// real fields (status label verbatim: "FAILED 502", "BLOCKED 400", "200 OK"),
+// legacy lines stay pipe-split.
 //
 // ── M9 · §7 — two live mends ───────────────────────────────────────────────
 //   · LIVE: the ledger rides the SAME `/api/logs/events/stream` connection the
@@ -45,6 +51,17 @@ function parseLog(line) {
 // than a placeholder dash (the same law the nav's count chips obey), which also
 // keeps the status column's tone classes honest — no colour is spent on a gap.
 const blank = (v) => (v === "-" ? "" : v);
+// W3: the attempts door stores token counts as tokensJson — read one side of
+// it defensively (a malformed JSON body renders "-", never a crash).
+function safeTokens(tokensJson, side) {
+  try {
+    const t = typeof tokensJson === "string" ? JSON.parse(tokensJson) : tokensJson;
+    const v = t?.[side];
+    return Number.isFinite(v) ? String(v) : null;
+  } catch {
+    return null;
+  }
+}
 function isError(status) {
   return /err|4\d\d|5\d\d|429|403|400/.test(String(status));
 }
@@ -76,10 +93,38 @@ export default function RequestLedger() {
   const [limit, setLimit] = useState(200);
   const fetchLogs = useCallback(async () => {
     try {
-      const res = await fetch("/api/usage/logs");
-      if (res.ok) {
-        const data = await res.json();
-        setLines(Array.isArray(data) ? data : []);
+      // W3: the durable attempts door first — one coalesced row per request
+      // attempt, status labels verbatim, failed rows finally visible. The
+      // legacy text door remains the fail-open fallback so a dark attempts
+      // route degrades to yesterday's view instead of an empty ledger.
+      let attempts = null;
+      try {
+        const res = await fetch("/api/logs/attempts?limit=500");
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data?.rows)) attempts = data.rows;
+        }
+      } catch {
+        // fall through to the legacy door
+      }
+      if (attempts) {
+        setLines(
+          attempts.map((r) => [
+            r.createdAt ?? "-",
+            r.model ?? "-",
+            r.provider ?? "-",
+            r.account ?? "-",
+            r.tokensJson ? (safeTokens(r.tokensJson, "prompt") ?? "-") : "-",
+            r.tokensJson ? (safeTokens(r.tokensJson, "completion") ?? "-") : "-",
+            r.status ?? "-",
+          ].join("|"))
+        );
+      } else {
+        const res = await fetch("/api/usage/logs");
+        if (res.ok) {
+          const data = await res.json();
+          setLines(Array.isArray(data) ? data : []);
+        }
       }
     } catch {
       // fail-open: a dark ledger is a ledger with nothing to report
@@ -129,7 +174,16 @@ export default function RequestLedger() {
     ? translate(`Live — ${liveRequests} request line(s) seen this session`)
     : translate("Watching the request stream");
   useEffect(() => {
-    fetchLogs();
+    // Initial load rides the same door the SSE refetch uses; the alive guard
+    // keeps a late response from painting an unmounted view (HubClient's law).
+    let alive = true;
+    (async () => {
+      await fetchLogs();
+      if (alive) setLoading(false);
+    })();
+    return () => {
+      alive = false;
+    };
   }, [fetchLogs]);
   const parsed = useMemo(() => lines.map(parseLog), [lines]);
   const rows = useMemo(() => {
