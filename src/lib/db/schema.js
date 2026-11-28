@@ -3,7 +3,7 @@
 // pre-change safety backup in migrate.js: when the stored version is lower,
 // one lightweight DB backup is taken before applying schema changes. Forgetting
 // to bump only skips that backup — it does NOT break the additive auto-sync.
-export const SCHEMA_VERSION = 30;
+export const SCHEMA_VERSION = 31;
 
 export const PRAGMA_SQL = `
 PRAGMA journal_mode = WAL;
@@ -130,6 +130,13 @@ export const TABLES = {
       // list, read through the shared fail-closed builder.
       accessRestricted: "INTEGER DEFAULT 0",
       accessAllow: "TEXT",
+      // Tenant ownership (migration 031, campaign union — inert until W15).
+      // Nullable by law: NULL is an operator-owned key, exactly the pre-031
+      // reading. owner_enabled is the per-request owner re-read's column;
+      // maxContextTokens is the per-key ceiling override (NULL = none).
+      ownerUserId: "TEXT",
+      owner_enabled: "INTEGER",
+      maxContextTokens: "INTEGER",
     },
     indexes: [
       "CREATE INDEX IF NOT EXISTS idx_ak_key ON apiKeys(key)",
@@ -518,6 +525,9 @@ export const TABLES = {
       label: "TEXT", // operator-facing device name; never trusted as identity
       revokedAt: "TEXT",
       revokedReason: "TEXT",
+      // Audience (migration 031, campaign union — inert until W15). NULL is
+      // the operator, the only audience before 031; portal rows stamp 'portal'.
+      audience: "TEXT",
     },
     indexes: [
       "CREATE INDEX IF NOT EXISTS idx_as_expires ON authSessions(expiresAt)",
@@ -602,6 +612,23 @@ export const TABLES = {
     indexes: [
       "CREATE UNIQUE INDEX IF NOT EXISTS uq_auth_users_username ON authUsers(username)",
     ],
+  },
+  // Tenant identity (migration 031, campaign union — inert until W15). BESIDE
+  // authUsers, never inside it: 017's one-user decree governs the operator's
+  // credential seat, and the Star's 2026-11-28 word supersedes only its scope
+  // (see .omp/plans/CAMPAIGN.md). id is `usr_` + 24 hex; tokenHash is sha256
+  // hex; tokenPrefix is the 8-char display slice; enabled=0 revokes the row
+  // without deleting it. No repo binds this table this wave (the usersRepo.js
+  // name belongs to authUsers); W15 lands the tenant repo under a distinct name.
+  users: {
+    columns: {
+      id: "TEXT PRIMARY KEY",
+      name: "TEXT",
+      tokenHash: "TEXT",
+      tokenPrefix: "TEXT",
+      enabled: "INTEGER DEFAULT 1",
+      createdAt: "TEXT",
+    },
   },
   // Trust inbox (migration 030) — the other half of the security log's story.
   //
@@ -712,6 +739,28 @@ export const TABLES = {
       "CREATE INDEX IF NOT EXISTS ix_log_req ON logEvents(reqId)",
       "CREATE INDEX IF NOT EXISTS ix_log_up ON logEvents(upstreamId)",
       "CREATE INDEX IF NOT EXISTS ix_log_provider ON logEvents(provider)",
+    ],
+  },
+  // Request attempt ledger (migration 031, campaign union — inert until W2).
+  // One coalesced row per attempt: PENDING then terminal, joined by requestId,
+  // read newest-first through createdAt. httpStatus/latencyMs/tokensJson/
+  // errorCode are nullable because the PENDING row does not know them yet.
+  requestAttempts: {
+    columns: {
+      id: "TEXT PRIMARY KEY",
+      requestId: "TEXT NOT NULL",
+      provider: "TEXT",
+      model: "TEXT",
+      status: "TEXT NOT NULL",
+      httpStatus: "INTEGER",
+      latencyMs: "INTEGER",
+      tokensJson: "TEXT",
+      errorCode: "TEXT",
+      createdAt: "TEXT NOT NULL",
+    },
+    indexes: [
+      "CREATE INDEX IF NOT EXISTS ix_req_attempts_request ON requestAttempts(requestId)",
+      "CREATE INDEX IF NOT EXISTS ix_req_attempts_created ON requestAttempts(createdAt)",
     ],
   },
 };

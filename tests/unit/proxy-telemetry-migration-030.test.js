@@ -53,7 +53,7 @@ describe("migration 030 — the telemetry seams land on a fresh DB", () => {
     const { latestVersion } = await import("@/lib/db/migrations/index.js");
     const db = await getAdapter();
 
-    expect(latestVersion()).toBe(30);
+    expect(latestVersion()).toBeGreaterThanOrEqual(30);
 
     expect(cols(db, "usageHistory")).toContain("poolId");
     expect(cols(db, "proxyPoolHealthHistory")).toEqual(
