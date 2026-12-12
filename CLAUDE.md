@@ -2,18 +2,18 @@
 
 > *Every harbor needs a chart. These are the Shores' navigational papers — where the currents run, which rocks to mind, how the fleet sails. Read them before you touch the helm.* 🪞💜
 
-**Vela** (v1.2.5) — a local AI routing gateway + dashboard. One OpenAI-compatible endpoint (`/v1`) routing traffic across a provider registry of **189 files on disk → 186 imported by the generated index → 145 dialable chat transports** (the other 41 are media/search/embedding providers that legitimately carry no chat transport). Format translation, model-combo fallback (with operator fallback rules), multi-account fallback, OAuth credential management, token refresh, quota tracking, per-key ACL, and prompt injectors.
+**Vela** (v1.2.74) — a local AI routing gateway + dashboard. One OpenAI-compatible endpoint (`/v1`) routing traffic across a provider registry of **216 files on disk → 212 imported by the generated index → 165 dialable chat transports** (the other 47 imported entries are media/search/embedding providers that legitimately carry no chat transport, `PROVIDER_MEDIA` holding 122). Format translation, model-combo fallback (with operator fallback rules), multi-account fallback, OAuth credential management, token refresh, quota tracking, per-key ACL, and prompt injectors.
 
 > ⚠️ **Count discipline (2026-09-04):** this chart once claimed "143 upstream providers", which
 > matched *no* measurement. Every number above was measured at runtime, not grepped — and the three
 > differ, so name which one you mean. Re-derive with:
 > ```bash
-> ls open-sse/providers/registry/*.js | grep -v index.js | wc -l      # 189 files on disk
-> node -e "import('./open-sse/providers/registry/index.js').then(m=>console.log(m.default.length))"  # 186 imported
-> node -e "import('./open-sse/providers/index.js').then(m=>console.log(Object.keys(m.PROVIDERS).length))"  # 145 dialable
+> ls open-sse/providers/registry/*.js | grep -v index.js | wc -l      # 216 files on disk
+> node -e "import('./open-sse/providers/registry/index.js').then(m=>console.log(m.default.length))"  # 212 imported
+> node -e "import('./open-sse/providers/index.js').then(m=>console.log(Object.keys(m.PROVIDERS).length))"  # 165 dialable
 > ```
-> - **The registry debt (found 2026-09-04, RESOLVED 2026-09-30) — the property still holds, re-measured 2026-10-28.** The arithmetic closes like this: **189 files on disk = 186 imported** by the regenerated index **+ 3 hidden** (`trae`, `devin-cli`, `windsurf` — files on disk, deliberately unimported), and **145** of the 186 carry a chat transport (the other 41 — `aws-polly`, `brave-search`, `black-forest-labs`, `comfyui`, `cartesia` … — are the media/search shelf, `PROVIDER_MEDIA`). Re-derive by running the census suite: `npx vitest run -c tests/vitest.config.js tests/unit/provider-registry-census.test.js` — it asserts the property mechanically. (2026-09-30's measurement, kept as history: 166 on disk = 163 imported + 3 hidden, 125 dialable.)
-> - **2026-10-28 measurement, beside the history:** the same three probes answer **189 / 186 / 145**, and the prior census values for 2026-09-04 and 2026-09-30 are left in place above rather than overwritten — a census is a reading, not a law; only the tripod (disk / index / dialable) stays fixed.
+> - **The registry debt (found 2026-09-04, RESOLVED 2026-09-30) — the property still holds, re-measured 2026-12-12.** The arithmetic closes like this: **216 files on disk = 212 imported** by the regenerated index **+ 3 hidden** (`trae`, `devin-cli`, `windsurf` — files on disk, deliberately unimported) **+ 1 helper** (`kiroModelAliases`, a module the census's `HELPER_MODULES` names, not a provider), and **165** of the 212 carry a chat transport (the other 47 are the media/search shelf, `PROVIDER_MEDIA`). Re-derive by running the census suite: `npx vitest run -c tests/vitest.config.js tests/unit/provider-registry-census.test.js` — it asserts the property mechanically. (2026-09-30's measurement, kept as history: 166 on disk = 163 imported + 3 hidden, 125 dialable.)
+> - **2026-12-12 measurement, beside the history:** the same three probes answer **216 / 212 / 165** (media 122), and the prior census values for 2026-09-04, 2026-09-30 and 2026-10-28 (189 / 186 / 145) are left in place above rather than overwritten — a census is a reading, not a law; only the tripod (disk / index / dialable) stays fixed.
 
 - **Language**: Node.js + Next.js (App Router, standalone output)
 - **Runtime**: Node 22+ (the image pins `node:22-alpine`). ⚠️ There is **no `engines` field** in `package.json`, and `≥ 22.5` is **not** a hard floor — it is the threshold at which the driver chain offers the zero-install `node:sqlite` (`driver.js:34`: `if (maj < 22 || (maj === 22 && min < 5)) return null`). Below it the chain still works via `better-sqlite3`, and last via pure-JS `sql.js`. Bun compatible.
@@ -42,18 +42,18 @@ vela/
 ├── Dockerfile                # Multi-stage, multi-arch (amd64 + arm64), HEALTHCHECK
 ├── docker-compose.yml        # Live chart (gitignored — holds the Shores' secrets)
 ├── docker-compose.example.yml# Template chart (tracked)
-├── package.json              # v1.2.5 — bump with every release
+├── package.json              # v1.2.74 — bump with every release
 ├── CHANGELOG.md              # Every minor's covenant entry
 ├── cli/                      # The `vela` npm CLI — bin `vela`, full purge
 ├── open-sse/                 # The gateway engine — providers, RTK, executors, handlers
 ├── src/
-│   ├── app/                  # Next App Router — 23 dashboard rooms (39 page.js under `(dashboard)/dashboard`, 44 app-wide, all tracked) + 274 tracked API routes (the `src/app/api/plans/` lanes were behind the bare `plans/` gitignore rule until v1.2.49 anchored it to `/plans/`)
+│   ├── app/                  # Next App Router — 43 dashboard rooms (44 page.js under `(dashboard)/dashboard`, 49 app-wide, all tracked) + 275 API routes (43 groups; the `src/app/api/plans/` lanes were behind the bare `plans/` gitignore rule until v1.2.49 anchored it to `/plans/`)
 │   ├── lib/                  # The deep current — db, network, oauth, auth, updater, headroom
 │   ├── sse/                  # Server-sent-event services — keyGate, budget, token refresh
 │   ├── shared/               # Shared components, hooks, utils, constants
 │   ├── mitm/                 # The MITM proxy child process
 │   └── instrumentation.js    # Server init — outbound proxy, deferred startup
-├── tests/                    # 484 collected test files — unit 443 · translator 31 · contract 10 · auth 1 (+4 .snap)
+├── tests/                    # 567 test files on disk (unit 526 · translator 28 · contract 11 · auth 1 · the rest at the root/config dirs) (+4 .snap) — vitest collects 565
 ├── scripts/                  # changelog sync, standalone assets, registry emitter, i18n seed, icon subset (gitignored except 5)
 └── .github/workflows/        # docker-publish, cache-warm, gitbook-pages
 ```
@@ -78,7 +78,7 @@ Client ──> custom-server.js (IP stamp, h2c, hop-by-hop strip)
 
 | Engine | Path | Responsibility |
 |-|-|-|
-| **Dashboard** | `src/app/` | The UI — 23 dashboard rooms, 39 `page.js` under the dashboard tree (the proxy console's eight shores + hub are nine of them), 274 API routes |
+| **Dashboard** | `src/app/` | The UI — 43 dashboard rooms, 44 `page.js` under the dashboard tree (the proxy console's eight shores + hub are nine of them), 275 API routes |
 | **Gateway** | `open-sse/` | The proxy engine — providers, executors, RTK, handlers |
 
 ---
@@ -88,7 +88,7 @@ Client ──> custom-server.js (IP stamp, h2c, hop-by-hop strip)
 ### Database (`src/lib/db/`)
 
 - **`driver.js`** — adapter resolution: `better-sqlite3` → `node:sqlite` (≥22.5) → `sql.js`. `VELA_DB_DRIVER` pins one; failure is loud.
-- **`migrate.js`** — versioned migration chain + additive schema sync. `SCHEMA_VERSION = 23` (the const itself lives in `schema.js`; `migrate.js` imports it), migrations `001–023`. The pre-change safety backup is keyed on `SCHEMA_VERSION` **and** a non-empty pending queue, so a migration added without a bump still takes its snapshot.
+- **`migrate.js`** — versioned migration chain + additive schema sync. `SCHEMA_VERSION = 31` (the const itself lives in `schema.js`; `migrate.js` imports it), migrations `001–031`. The pre-change safety backup is keyed on `SCHEMA_VERSION` **and** a non-empty pending queue, so a migration added without a bump still takes its snapshot.
 - **`schema.js`** — `TABLES` is the single source of truth for both harbors. ⚠️ **Not every table is in `TABLES`** — `fallbackRules` is born of migration 012 (v2 columns from 014) and absent from `TABLES`, so the additive sync CANNOT supply its columns; the versioned chain must run. Check before assuming `TABLES` covers a table.
 - **`repos/`** — per-entity facades bound by posture (`bind.js`): sqlite verbatim, mysql twins, mirror decorator.
 - **`mirror/`** — `VELA_DB_MODE=mirror`: sqlite primary serves, outbox pump carries writes to the MariaDB twin.
@@ -123,6 +123,14 @@ Client ──> custom-server.js (IP stamp, h2c, hop-by-hop strip)
 | 021 | credential-vault | Six sealed columns on `providerConnections` (`secret`/`token`/`refresh` × wrapped DEK + ciphertext), AES-256-GCM envelope, default `''` so a plaintext install reads as before; `down` is a deliberate no-op — a rollback that loses secrets is not a rollback |
 | 022 | semantic-cache | `semanticCacheEntries` — the disk shelf behind the in-memory LRU; sqlite-only by the `outbox` law, streams never cached |
 | 023 | plans | `plans` — reusable key-policy templates (`limitTokens`, `spendCapCents`, `rpmLimit`, `period`, `allowedModels`), `uq_plan_name`, `apiKeys.planId` + partial index; replicated state (in `TABLES`) |
+| 024 | key-access | Per-key access columns (`accessRestricted`/`accessAllow`) on `apiKeys` — the shape d8c585fb's feature named but the schema never grew |
+| 025 | key-rate-dimensions | Five-dimension per-key rate limits (requests/tokens per minute, requests per hour, per day) beyond 002's single RPM window |
+| 026 | guardrail-prompts | Prompt CONTENT on guardrail policies (`prompt`, `promptPosition`) — Pro's grouped global → user → model pass |
+| 027 | policy-kinds | The policy `kind` switch — system (default) vs script, a policy carrying ordered fake-history turns |
+| 028 | user-totp | The users table's second lock — TOTP secret + backup codes (80-bit codes), consumed by `src/lib/auth/totp.js` |
+| 029 | security-log-trust-inbox | Per-key security log + trust inbox tables, ported from 9router-pro (Vela had neither) |
+| 030 | proxy-console-telemetry | Proxy Console Separation (sealed plan 2026-11-04) §3.2 telemetry seams — expand-migrate-contract additions |
+| 031 | campaign-union | The Campaign Union (W1.5) of the five-current-carry campaign (§3.6 + §5) — inert until its consumers |
 
 ### Network (`src/lib/network/`)
 
@@ -165,10 +173,10 @@ Nine files, all verified present (2026-10-28): `authAudit.js`, `dashboardSession
 
 ### Providers (`open-sse/providers/`)
 
-- **`registry/`** — one file per provider (**189 files on disk**, 186 imported by the generated index → 145 dialable chat transports; re-measured 2026-10-28). `registry/index.js` is **auto-generated** — never hand-edit.
+- **`registry/`** — one file per provider (**216 files on disk**, 212 imported by the generated index → 165 dialable chat transports; re-measured 2026-12-12). `registry/index.js` is **auto-generated** — never hand-edit.
 - **`index.js`** — builds `PROVIDERS`/`PROVIDER_MODELS`/`PROVIDER_OAUTH`/`PROVIDER_MEDIA` **only from `REGISTRY`** (the generated index). There is **no directory scan and no fallback**: a registry file absent from `index.js` is genuinely unreachable at runtime, no matter how complete it looks.
 - **Adding a provider**: copy an existing simple entry (e.g. `openai.js`), add models to `config/providerModels.js`; add an executor only for non-OpenAI-compatible upstreams.
-- **`executors/` lives at `open-sse/executors/`, NOT under `providers/`** — **43 `.js` files** + four web-tool/door directories (`chatgpt-web/`, `deepseek-web/`, `gemini-web/`, `muse-web/`): 36 specialized per-upstream executor modules + `base.js` (`BaseExecutor`) + `default.js` (`DefaultExecutor`) + `index.js` (the map) + shared hooks (`browserExecutableCheck.js`, `chatgptWebTools.js`, `grok-web-tools.js`, `deepseek-web-done-terminator.js`). The `executors` map in `index.js` carries **50 entries**, several of them aliases (`cu`→cursor, `ocg`, `gcli`, `mmf`, `fb`); `getExecutor()` falls back to a cached `DefaultExecutor` for anything unmapped, so OpenAI-compatible providers share `default.js`. (This chart once listed it under the Providers heading; the path there holds 0 files.)
+- **`executors/` lives at `open-sse/executors/`, NOT under `providers/`** — **48 `.js` files** + four web-tool/door directories (`chatgpt-web/`, `deepseek-web/`, `gemini-web/`, `muse-web/`): per-upstream executor modules + `base.js` (`BaseExecutor`) + `default.js` (`DefaultExecutor`) + `index.js` (the map) + shared hooks (`browserExecutableCheck.js`, `chatgptWebTools.js`, `grok-web-tools.js`, `deepseek-web-done-terminator.js`). The `executors` map in `index.js` carries **56 entries**, many of them aliases (`cu`→cursor, `ocg`→opencode-go, `gcli`/`gb`→grok-cli, `mmf`→mimo-free, `fb`→freebuff, `fp`→free-pi, `gaip`→google-ai-plan, `ocz`→opencode-zen, `minimax-code-global`→minimax-code, `vertex-partner`, four `codebuddy`/`workbuddy` profiles); `getExecutor()` falls back to a cached `DefaultExecutor` for anything unmapped, so OpenAI-compatible providers share `default.js`. (This chart once listed it under the Providers heading; the path there holds 0 files.)
 
 > ✅ **THE REGISTRY DEBT (found 2026-09-04) — RESOLVED 2026-09-30, by the Star's
 > decree.** The old generator (`migrate-registry.mjs`) was a schema-migrator, not
@@ -184,8 +192,8 @@ Nine files, all verified present (2026-10-28): `authAudit.js`, `dashboardSession
 > disk == index as a property (mutation-proven), so this debt class cannot
 > silently recur.
 >
-> 🔁 **The property re-sounded 2026-10-28:** disk = index + hidden still holds
-> at **189 = 186 + 3**, with 145 dialable. The emitter itself is now tracked
+> 🔁 **The property re-sounded 2026-12-12:** disk = index + hidden + helper still holds
+> at **216 = 212 + 3 + 1**, with 165 dialable. The emitter itself is now tracked
 > (`scripts/generate-registry-index.mjs` is force-included past `scripts/*`),
 > so the regenerator is as durable as the guard that checks it.
 
@@ -455,7 +463,7 @@ Never reintroduce a shared cancel-in-progress group.
 
 ## 🧪 The Test Covenant
 
-- **Runner**: vitest, `tests/` root. **484 collected test files** (unit 443 · translator 31 · contract 10 · auth 1) plus **4 `.snap` fixtures**; vitest's `include` is `**/*.test.{js,jsx}`, so it collects **483** — the one stray, `unit/custom-server-h2c.test.cjs`, runs under `node:test`, not vitest. (Re-measured 2026-10-28; the count is `find tests -name '*.test.*'` minus the single `.live.test.js`, which the config excludes by design.) Canonical invocation: `npx vitest run -c tests/vitest.config.js` — that file is the only suite config (its `include` is `**/*.test.{js,jsx}`, and it carries the `@`/`open-sse` aliases plus the JSX-in-`.js` pre-transform). The root `vitest.config.mjs` is a **narrower** second config — `include: ["tests/unit/**/*.test.{js,jsx}"]` — and there is still no root `test` script; without `-c` on the canonical command the `@/` alias dies.
+- **Runner**: vitest, `tests/` root. **567 test files on disk** (unit 526 · translator 28 · contract 11 · auth 1 · the remainder at the root and config directories) plus **4 `.snap` fixtures; vitest collects 565** — `find tests -name '*.test.js' -o -name '*.test.jsx' -o -name '*.test.cjs'` counts one `.live.test.js` (excluded by `tests/vitest.config.js`) and one `.cjs` (`unit/custom-server-h2c.test.cjs`, which runs under `node:test`, not vitest), and vitest's `include` is `**/*.test.{js,jsx}`. (Re-measured 2026-12-12.) Canonical invocation: `npx vitest run -c tests/vitest.config.js` — that file is the only suite config (its `include` is `**/*.test.{js,jsx}`, and it carries the `@`/`open-sse` aliases plus the JSX-in-`.js` pre-transform). The root `vitest.config.mjs` is a **narrower** second config — `include: ["tests/unit/**/*.test.{js,jsx}"]` — and there is still no root `test` script; without `-c` on the canonical command the `@/` alias dies.
 - **⚠️ NEVER claim "full suite green".** The repository has none to claim — v0.9.45 measured 40 failing files / 97 failing cases at pristine HEAD over `tests/unit`, `known-fails.txt` covers 9, and the **2026-09-19 re-measure at `e4e013ad`, run over the whole suite in an isolated worktree, found 112 failing cases** — while a **2026-09-20 re-measure scoped to `tests/unit` alone** (the v0.9.71 port tide's own diff, same protocol: pristine worktree at `e4e013ad`, `npm ci` from the committed lock, identical invocation) measured **41 files / 98 cases at pristine → 40 files / 96 cases in the ported tree**, with **zero** failing names attributable to the port and `tests/unit/kiro-terminal-integrity.test.js` the single file the tide returned to green. **Name the scope whenever a count is quoted** — those two figures are `tests/unit` only; the 112 above is the whole suite, and comparing them without saying so is the drift this bullet exists to prevent. **Re-baselining `known-fails.txt` to make a gate pass is forbidden.** The gate is an **explicit storm file list** plus a **blast-radius diff** against pristine HEAD in an out-of-repo worktree (compare failing test *names*, never counts — and strip durations, since a duration difference is not drift).
 - **Isolate the strays before blaming your own change.** A blast-radius diff will surface names that appear **only under full-suite load**. 2026-09-19: three names (`s3-offsite`, two `xai-oauth-service` cases) failed in the ported tree but not at pristine — and **passed 15/15 when run alone**, and had passed in an earlier full run of the *same* tree. Both suites touch `undici` mocking; the load is the variable, not the diff. Re-run the strays on their own; report "flaky under load, zero attributable" instead of either hiding them or chasing them.
 - **Producer coverage, not just consumer.** A suite that injects a literal dependency object proves the *consumer* and leaves the *producer* uncovered — `fallback-rules-seam.test.js` stayed green for five minors while `bindFallbackRules.js` was broken in production, because every block handed `handleComboChat` a fake repo and none imported the binder. Its header even *claimed* to cover the binder. For every binding/factory/accessor module, verify some test actually imports it.

@@ -7,7 +7,7 @@
 
 **Covers:** the OpenAI-compatible gateway surface · the rewrite map · model
 addressing · API-key authentication and the gate pipeline · the dashboard REST
-surface (**255 routes, 38 groups**, measured 2026-10-28, at **v1.2.5**) · the
+surface (**275 routes, 43 groups**, measured 2026-12-12, at **v1.2.74**) · the
 settings write door · error shapes.
 
 ---
@@ -334,14 +334,14 @@ are refused for video (**400**); a prefix-less model id falls back to `xai`.
 
 ## 🗄️ The Dashboard REST Surface
 
-**255 route files** under `src/app/`, across **38 top-level groups** under
-`src/app/api/` (measured **2026-10-28, at v1.2.5**). Every `/api/*` route is
-covered by `dashboardGuard.proxy()`; the counts below sum to **255**.
+**275 route files** under `src/app/`, across **43 top-level groups** under
+`src/app/api/` (measured **2026-12-12, at v1.2.74**). Every `/api/*` route is
+covered by `dashboardGuard.proxy()`; the counts below sum to **275**.
 
-Two notes before the table. The 255 is taken from the **tracked** files
+Two notes before the table. The 275 is taken from the **tracked** files
 (`git ls-files`), so an uncommitted route does not inflate the count; and every
 one of them already lives under `src/app/api/` — the `/v1` that clients call is a
-rewrite onto `/api/v1`, not a second tree. The table's 38 rows therefore sum to
+rewrite onto `/api/v1`, not a second tree. The table's 43 rows therefore sum to
 the total exactly, with no remainder to explain.
 
 | Group | Routes | What it covers | Example path |
@@ -350,20 +350,20 @@ the total exactly, with no remainder to explain.
 | `cli-tools` | 27 | per-CLI settings writers (the `-settings` shape plus `codex-profiles`, `hermes-profiles`, and the `cowork-mcp-*` pair), the Antigravity MITM pair, and `all-statuses` | `GET /api/cli-tools/all-statuses` |
 | `v1` | 24 | the gateway surface itself — see the tables above | `POST /api/v1/chat/completions` |
 | `oauth` | 20 | provider OAuth flows and token imports — a generic `[provider]/[action]` plus named Codex, Cursor, GitLab, Grok CLI, iFlow, Kiro, xiaomi-mimo and Zed routes | `POST /api/oauth/kiro/auto-import` |
-| `proxy-pools` | 14 | the proxy fleet — CRUD, per-pool and bulk health, fitness blocks, egress probe, export, routing ledger, and deploy routes (Cloudflare, Deno, Netlify, Vercel) | `GET /api/proxy-pools` |
-| `auth` | 14 | login/logout, the session ledger (`sessions`, `[id]`, `revoke-all`), password reset, both SSO paths (OIDC ×3, SAML ×4) | `POST /api/auth/login` |
-| `providers` | 13 | provider connections, model catalogs, overrides, single and batch tests, suggested models, validation, Kilo free-models, web login | `GET /api/providers` |
+| `proxy-pools` | 17 | the proxy fleet — CRUD, per-pool `probe`/`test`, bulk health, fitness (`clear-all`), egress and health history, `stats`, `analytics`, export, routing ledger, and deploy routes (Cloudflare, Deno, Netlify, Vercel) | `GET /api/proxy-pools` |
+| `auth` | 16 | login/logout/status, the session ledger (`sessions`, `[id]`, `revoke-all`), password reset, both SSO paths (OIDC ×3, SAML ×4), and TOTP enrolment plus backup codes | `POST /api/auth/login` |
+| `providers` | 17 | provider connections, model catalogs, overrides, single and batch tests, `test-models`, suggested models, validation, `status`, `client`, Kilo free-models, web login, and the `zcode-plan` quartet (offers, claim, auto-claim, warm) | `GET /api/providers` |
 | `combos` | 10 | model combos — CRUD, `stats`, `bulk`, `export`, `import`, `usage`, presets, `auto-family`, `auto-free` | `GET /api/combos` |
-| `settings` | 9 | settings read/write, the database export/import pair plus its maintenance, prune, prune-usage, stats and vacuum doors, `require-login`, and the proxy-test probe | `GET /api/settings` |
+| `settings` | 10 | settings read/write, the database export/import pair plus its maintenance, prune, prune-usage, stats and vacuum doors, `require-login`, the proxy-test probe, and a notification test | `GET /api/settings` |
 | `models` | 9 | aliases, custom models, availability, the disabled list, caps, deprecations, catalog sync, test ping | `GET /api/models/alias` |
-| `backup` | 9 | the Storage Covenant's backup surface — `run`, `status`, `list`, `restore`, `drill`, plus artifacts, inventory, prune, purge | `POST /api/backup/run` |
+| `backup` | 10 | the Storage Covenant's backup surface — `run`, `status`, `list`, `restore`, `drill`, plus artifacts, inventory, export, prune, purge | `POST /api/backup/run` |
 | `pxpipe` | 8 | the pxpipe sidecar — health, install, start/stop/restart, logs, stats, status | `GET /api/pxpipe/status` |
 | `tunnel` | 7 | the Cloudflare tunnel and the Tailscale tailnet — enable/disable, status, and the tailscale check/enable/disable/install quartet | `GET /api/tunnel/status` |
 | `keys` | 7 | the API-key fleet — CRUD, `stats`, `export`, `import`, `bulk`, per-key `usage` | `GET /api/keys` |
 | `translator` | 6 | the translation console — load/save, send, translate, the console-log pair (`…/stream` is SSE) | `POST /api/translator/translate` |
 | `headroom` | 6 | the Headroom sidecar — status, start/stop/restart, `extras`, `proxy/[...path]` | `GET /api/headroom/status` |
 | `media-providers` | 5 | TTS voice catalogs — ElevenLabs, Deepgram, Inworld, MiniMax, and the generic edge/local-device list | `GET /api/media-providers/tts/voices` |
-| `logs` | 5 | the Log Pipeline — events, `events/stream` (SSE), `stats`, `export` (the richest reconnaissance surface), `clear` | `GET /api/logs/events` |
+| `logs` | 6 | the Log Pipeline — `events`, `events/stream` (SSE), `attempts` (the failed-request door), `stats`, `export` (the richest reconnaissance surface), `clear` | `GET /api/logs/events` |
 | `version` | 3 | the update horizon plus `update` and `shutdown` | `GET /api/version` |
 | `provider-nodes` | 3 | logical provider nodes — CRUD plus `validate` | `GET /api/provider-nodes` |
 | `pricing` | 3 | the Pricing Covenant — the effective table, static defaults, vendor `sync` | `GET /api/pricing` |
@@ -387,32 +387,27 @@ the total exactly, with no remainder to explain.
 
 ### What moved since the last stamp
 
-The previous stamp read **198 routes across 28 groups** (v0.9.93, 2026-09-24).
-The delta is **+57 routes and +10 groups**, and it arrives two ways — ten groups
-that did not exist, and ten that grew:
+The previous stamp read **255 routes across 38 groups** (v1.2.5, 2026-10-28).
+The delta is **+20 routes and +5 groups**, and it arrives three ways — five
+groups that did not exist, four that grew, and one that was already counted:
 
 | Group | Then | Now |
 |-|-:|-:|
-| `cli-tools` | 19 | **27** |
-| `oauth` | 14 | **20** |
-| `v1` | 21 | **24** |
-| `proxy-pools` | 12 | **14** |
-| `providers` | 10 | **13** |
-| `combos` | 7 | **10** |
-| `backup` | 5 | **9** |
-| `settings` | 4 | **9** |
-| `models` | 7 | **9** |
-| `usage` | 26 | **27** |
+| `proxy-pools` | 14 | **17** |
+| `providers` | 13 | **17** |
+| `auth` | 14 | **16** |
+| `settings` | 9 | **10** |
+| `backup` | 9 | **10** |
+| `logs` | 5 | **6** |
 
-New since then: `logs` (5) · `guardrails` (3) · `cache` (3) · `vault` (2) ·
-`network` (2) · `analytics` (1) · `debug` (1) · `changelog` (1) · `nav` (1) ·
-`metrics` (1) = **20 routes across 10 groups**. The recasts add the other **37**.
-`198 + 37 + 20 = 255`, and `28 + 10 = 38`.
+New since then: `plans` (3) · `security-log` (2) · `trust-events` (1) ·
+`prompt-templates` (1) · `prompt-injectors` (1) = **8 routes across 5 groups**.
+The grown groups add the other **12**. `255 + 12 + 8 = 275`, and `38 + 5 = 43`.
 
 Re-derive whenever a chart and a command disagree — **the command wins**:
 
 ```bash
-# 255 — every tracked route file under src/app/ (measured 2026-10-28, v1.2.5)
+# 275 — every tracked route file under src/app/ (measured 2026-12-12, v1.2.74)
 git ls-files | grep -E '^src/app/.*route\.js$' | wc -l
 
 # 38 — the top-level groups under src/app/api/, with their route counts

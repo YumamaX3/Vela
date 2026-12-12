@@ -12,7 +12,7 @@ covenants · where to find a number.
 **Fleet:** [README.md](./README.md) (this map) · [VERSIONING.md](./VERSIONING.md)
 (the release rite) · [ARCHITECTURE.md](./ARCHITECTURE.md) (the ship's shape) —
 three charts that must agree, so every number below carries the command that
-derives it. This chart was re-measured at **v1.2.5**, **2026-10-28**.
+derives it. This chart was re-measured at **v1.2.74**, **2026-12-12**.
 
 ---
 
@@ -149,7 +149,7 @@ about to touch.
 
 ## 🗂️ The Repository Map
 
-The shape of the tree, with the density measured at **v1.2.5, 2026-10-28**.
+The shape of the tree, with the density measured at **v1.2.74, 2026-12-12**.
 Every count carries its command — re-derive rather than trust the line.
 
 ```
@@ -158,8 +158,8 @@ vela/
 ├── next.config.mjs           # Standalone output, rewrites, external packages, perf knobs
 ├── Dockerfile                # Multi-stage, multi-arch (amd64 + arm64), HEALTHCHECK
 ├── docker-compose.yml        # Live chart (gitignored — holds real secrets)
-├── docker-compose.example.yml# Template chart (tracked), pin 1.2.5 — guarded by a test
-├── package.json              # v1.2.5 — bump with every release (VERSIONING §1)
+├── docker-compose.example.yml# Template chart (tracked), pin 1.2.74 — guarded by a test
+├── package.json              # v1.2.74 — bump with every release (VERSIONING §1)
 ├── CHANGELOG.md              # Every tide's covenant entry (VERSIONING §2)
 ├── CLAUDE.md                 # The crew's papers — the repo-wide rules
 ├── AGENTS.md                 # Vendor harness block (Hydra + nextjs rules) — governs nothing here
@@ -177,7 +177,7 @@ vela/
 │   ├── mitm/                 # The MITM proxy child process
 │   └── instrumentation.js    # Server init — outbound proxy, deferred startup, breaker binding
 ├── skills/                   # Drop-in agent skills (one folder per capability)
-├── tests/                    # 480 test files — 460 .test.js + 19 .test.jsx + 1 .test.cjs
+├── tests/                    # 567 test files — 544 .test.js + 22 .test.jsx + 1 .test.cjs
 ├── scripts/                  # Migration, changelog sync, i18n seed, icon subset, registry index
 └── .github/workflows/        # docker-publish, cache-warm, gitbook-pages
 ```
@@ -225,35 +225,35 @@ entry behind it.
 
 When someone asks "how many?", the answer is a command, not a memory. These are
 the canonical derivations — re-run them rather than trusting a line in a doc
-that may have drifted. **Measured 2026-10-28 at v1.2.5.**
+that may have drifted. **Measured 2026-12-12 at v1.2.74.**
 
 ```bash
 # Version — the number every other figure is dated against
 node -p "require('./package.json').version"                             # 1.2.5
 
 # Providers — three honest numbers, never collapsed into one
-ls open-sse/providers/registry/*.js | grep -v index.js | wc -l          # 189 — files on disk
-node -e "import('./open-sse/providers/registry/index.js').then(m=>console.log(m.default.length))"   # 186 — imported by the generated index
-node -e "import('./open-sse/providers/index.js').then(m=>console.log(Object.keys(m.PROVIDERS).length))"  # 145 — dialable chat transports
+ls open-sse/providers/registry/*.js | grep -v index.js | wc -l          # 216 — files on disk
+node -e "import('./open-sse/providers/registry/index.js').then(m=>console.log(m.default.length))"   # 212 — imported by the generated index
+node -e "import('./open-sse/providers/index.js').then(m=>console.log(Object.keys(m.PROVIDERS).length))"  # 165 — dialable chat transports
 
 # Executors — the sizing lives in open-sse/executors/
-ls open-sse/executors/*.js | wc -l                                      # 43 — .js files (dirs such as chatgpt-web/ live beside them)
-ls open-sse/executors/*.js | grep -vE '/(base|default|index)\.js$' | wc -l   # 40 — beyond the base/default/index trio
+ls open-sse/executors/*.js | wc -l                                      # 48 — .js files (dirs such as chatgpt-web/ live beside them)
+ls open-sse/executors/*.js | grep -vE '/(base|default|index)\.js$' | wc -l   # 45 — beyond the base/default/index trio
 
 # Schema — the migration chain's end
-grep -n 'SCHEMA_VERSION' src/lib/db/schema.js                          # 23
-ls src/lib/db/migrations/*.js | grep -v index.js | wc -l               # 23 — one per version
+grep -n 'SCHEMA_VERSION' src/lib/db/schema.js                          # 31
+ls src/lib/db/migrations/*.js | grep -v index.js | wc -l               # 31 — one per version
 
 # Surface
-find src/app -name 'page.js' | wc -l                                   # 36 — pages
-find src/app/api -name 'route.js' | wc -l                              # 274 — API routes
+find src/app -name 'page.js' | wc -l                                   # 49 — pages
+find src/app/api -name 'route.js' | wc -l                              # 275 — API routes
 
 # Tests — by kind, because the scope is the count
 find tests -name '*.test.js' | wc -l                                   # 460
 find tests -name '*.test.jsx' | wc -l                                  # 19
 find tests -name '*.test.cjs' | wc -l                                  # 1 — custom-server-h2c
 # The total — OR the three above; `-name '*.test.js*'` matches snapshots too and over-counts
-find tests -name '*.test.js' -o -name '*.test.jsx' -o -name '*.test.cjs' | wc -l   # 480
+find tests -name '*.test.js' -o -name '*.test.jsx' -o -name '*.test.cjs' | wc -l   # 567
 ```
 
 > ⚠️ **The Count Discipline exists because a doc once claimed a number that

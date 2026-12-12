@@ -13,7 +13,7 @@ the systems around the ship · directory map.
 
 **Fleet:** [README.md](./README.md) (the harbor map) ·
 [VERSIONING.md](./VERSIONING.md) (the release rite). Every count below was
-measured **2026-10-28 at v1.2.5** and carries its derivation inline.
+measured **2026-12-12 at v1.2.74** and carries its derivation inline.
 
 ---
 
@@ -140,23 +140,23 @@ the matrix automatically.
 ## 🌐 The Provider Registry
 
 `open-sse/providers/registry/` — **one file per provider.** Measured
-**2026-10-28 at v1.2.5**:
+**2026-12-12 at v1.2.74**:
 
 | # | Count | What it means | Derive |
 |-|-|-|-|
-| **189** | files on disk | every provider entry anyone has written | `ls open-sse/providers/registry/*.js \| grep -v index.js \| wc -l` |
-| **186** | modules the generated index imports | the ones the app can even see | `node -e "import('./open-sse/providers/registry/index.js').then(m=>console.log(m.default.length))"` |
-| **145** | dialable chat transports | entries with a `transport` block — the ones a request can reach | `node -e "import('./open-sse/providers/index.js').then(m=>console.log(Object.keys(m.PROVIDERS).length))"` |
+| **216** | files on disk | every provider entry anyone has written | `ls open-sse/providers/registry/*.js \| grep -v index.js \| wc -l` |
+| **212** | modules the generated index imports | the ones the app can even see | `node -e "import('./open-sse/providers/registry/index.js').then(m=>console.log(m.default.length))"` |
+| **165** | dialable chat transports | entries with a `transport` block — the ones a request can reach | `node -e "import('./open-sse/providers/index.js').then(m=>console.log(Object.keys(m.PROVIDERS).length))"` |
 
 The arithmetic closes, and it is worth reading why:
 
-- **189 → 186: three files are hidden by a named, deliberate cull** —
+- **216 → 212: three files are hidden by a named, deliberate cull, one is a helper** —
   `devin-cli`, `trae`, `windsurf`. The generated index says so in its own
-  header: *"Census: 186 imported providers (+ 3 hidden…)"*. 189 − 3 = 186.
-- **186 → 145: forty-one imported entries legitimately carry no chat
+  header: *"Census: 212 imported providers (+ 3 hidden…)"*. 216 − 3 = 213, and `kiroModelAliases` is a helper module, not a provider: 213 − 1 = 212.
+- **212 → 165: forty-seven imported entries legitimately carry no chat
   transport.** They are the media, search, and embedding services — TTS, image,
-  STT, search, voice — which land in `PROVIDER_MEDIA` (103 ids at this
-  measurement) and are dispatched by their own handlers. 186 − 41 = 145.
+  STT, search, voice — which land in `PROVIDER_MEDIA` (122 ids at this
+  measurement) and are dispatched by their own handlers. 212 − 47 = 165.
 
 Neither subtraction is drift; both are designed. See
 [PROVIDERS.md](./PROVIDERS.md) for the count discipline in full.
@@ -176,7 +176,7 @@ Neither subtraction is drift; both are designed. See
 ## ⚙️ Executors
 
 `open-sse/executors/` — the per-provider upstream call layer. Measured
-**2026-10-28**: **43 `.js` files**, of which **40** sit beyond the
+**2026-12-12**: **48 `.js` files**, of which **45** sit beyond the
 `base.js` / `default.js` / `index.js` trio.
 
 ```bash
@@ -338,13 +338,13 @@ facade binds by posture: sqlite re-exports its harbor verbatim; mysql binds
 the `repos/mysql/` twin. `src/lib/localDb.js` is a backward-compat shim —
 new code imports `@/lib/db/index.js`.
 
-**Schema** — `src/lib/db/migrations/` runs **23** migrations
-(`001-initial` → `023-plans`); `SCHEMA_VERSION = 23`. At v1.2.5, measured
-2026-10-28:
+**Schema** — `src/lib/db/migrations/` runs **31** migrations
+(`001-initial` → `031-campaign-union`); `SCHEMA_VERSION = 31`. At v1.2.74, measured
+2026-12-12:
 
 ```bash
-grep -n 'SCHEMA_VERSION' src/lib/db/schema.js                      # 23
-ls src/lib/db/migrations/*.js | grep -v index.js | wc -l           # 23 — one file per version
+grep -n 'SCHEMA_VERSION' src/lib/db/schema.js                      # 31
+ls src/lib/db/migrations/*.js | grep -v index.js | wc -l           # 31 — one file per version
 ```
 
 `src/lib/usageDb.js` is a **shim** re-exporting the DB layer — usage and
@@ -434,7 +434,7 @@ rate or a pattern to fix.
   Password reset is its own route (`/api/auth/reset-password`).
 - **Dashboard SSO — OIDC and SAML.** Both are first-class, each with a
   start route, a callback/ACS route, a discovery/metadata route, and a **test**
-  route (verified 2026-10-28 at v1.2.5):
+  route (verified 2026-12-12 at v1.2.74):
 
   | Realm | Routes under `src/app/api/auth/` |
   |-|-|
@@ -554,7 +554,7 @@ open-sse/
 │                        capabilityGate · contentFilter · channelCheck ·
 │                        routingScheduler · consent · identity · siteRouting
 ├── translator/          format translation (OpenAI pivot + direct routes)
-├── providers/           registry (189 files) + pricing.js + REGISTRY_TEMPLATE.js
+├── providers/           registry (216 files) + pricing.js + REGISTRY_TEMPLATE.js
 ├── rtk/                 token saver hooks
 ├── config/              providerModels + shared constants
 └── AGENTS.md            ← engine contributor guide

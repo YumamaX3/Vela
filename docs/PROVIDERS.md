@@ -7,7 +7,7 @@
 
 **Covers:** the three counts · the registry entry · the roster by lane · wire
 formats · executors · adding a provider · where pricing lives. Measured
-**2026-10-28, at v1.2.5** — every figure below carries the command that produced
+**2026-12-12, at v1.2.74** — every figure below carries the command that produced
 it.
 
 ---
@@ -26,24 +26,24 @@ it.
 
 ## 🔢 The Three Counts
 
-At **v1.2.5**, measured **2026-10-28**:
+At **v1.2.74**, measured **2026-12-12**:
 
 | # | Count | What it means |
 |-|-|-|
-| **189** | files on disk in `open-sse/providers/registry/` | every provider entry anyone has written (`index.js` excluded) |
-| **186** | modules the generated index imports | the ones the app can even see |
-| **145** | dialable chat transports | entries with a `transport` block — the ones a request can reach |
+| **216** | files on disk in `open-sse/providers/registry/` | every provider entry anyone has written (`index.js` excluded; 215 providers + the `kiroModelAliases` helper) |
+| **212** | modules the generated index imports | the ones the app can even see |
+| **165** | dialable chat transports | entries with a `transport` block — the ones a request can reach |
 
 Re-derive all three — never quote them from memory:
 
 ```bash
-# 189 — files on disk (registry list, index.js excluded)
+# 216 — files on disk (registry list, index.js excluded)
 ls open-sse/providers/registry/*.js | grep -v index.js | wc -l
 
-# 186 imported / 145 transport-bearing — the runtime's own answer
+# 212 imported / 165 transport-bearing — the runtime's own answer
 node -e "import('./open-sse/providers/registry/index.js').then(m=>console.log('imported',m.default.length,'transport-bearing',m.default.filter(e=>e.transport).length))"
 
-# 145 — the dialable map agrees (PROVIDERS is built only from entries with a transport)
+# 165 — the dialable map agrees (PROVIDERS is built only from entries with a transport)
 node -e "import('./open-sse/providers/index.js').then(m=>console.log(Object.keys(m.PROVIDERS).length))"
 ```
 
@@ -51,16 +51,16 @@ The index carries its own census on line 2 — read it as a cross-check, never a
 the measurement:
 
 ```js
-// Census: 186 imported providers (+ 3 hidden: devin-cli, trae, windsurf).
+// Census: 212 imported providers (+ 3 hidden: devin-cli, trae, windsurf).
 ```
 
 ### Why the three differ
 
-**189 → 186: three files never made it into the index, and all three are
-deliberate.** The generated `registry/index.js` is a *static import list*, not a
+**216 → 212: three files never made it into the index, and a fourth is not a provider.** The generated `registry/index.js` is a *static import list*, not a
 directory scan — a file it does not name is genuinely unreachable, however
 complete it looks. The three are held out by `HIDDEN` in the emitter and
-committed, commented, in the array literal:
+committed, commented, in the array literal; the fourth, `kiroModelAliases`, is
+a helper module the census names in `HELPER_MODULES`:
 
 | File | Why it is hidden |
 |-|-|
@@ -68,7 +68,7 @@ committed, commented, in the array literal:
 | `windsurf` | gRPC skip on `ToolCallChunk` |
 | `devin-cli` | spawns a local agent with shell/fs access |
 
-**189 − 3 = 186.** `tests/unit/provider-registry-census.test.js` asserts both
+**216 − 3 = 213, minus the `kiroModelAliases` helper = 212.** `tests/unit/provider-registry-census.test.js` asserts both
 halves — the three keep their files on disk *and* stay out of the index — so a
 half-hidden provider fails the suite rather than drifting.
 
@@ -82,40 +82,37 @@ half-hidden provider fails the suite rather than drifting.
 > difference between then and now is not arithmetic; it is that *every*
 > unimported file is now named and has a reason.
 
-**186 → 145: forty-one entries legitimately carry no chat transport.** These are
-the media, search, embedding, image, video and speech services. They are not
-broken; they simply do not speak `/chat/completions`. Every one declares
+**212 → 165: forty-seven entries legitimately carry no chat transport.** These are
+not broken; they simply do not speak `/chat/completions`. Every one declares
 `serviceKinds` instead, lands in `PROVIDER_MEDIA`, and is dispatched by its own
 handlers:
 
 ```bash
-# 41 — imported entries with no transport (every one carries serviceKinds)
+# 47 — imported entries with no transport (every one carries serviceKinds)
 node -e "import('./open-sse/providers/index.js').then(m=>{const M=m.PROVIDER_MEDIA,P=m.PROVIDERS;console.log(Object.keys(M).filter(k=>!P[k]).length)})"
 
-# 103 keys in the built media map (one per provider carrying media fields) / 41 of them media-only
+# 122 keys in the built media map (one per provider carrying media fields) / 47 of them media-only
 node -e "import('./open-sse/providers/index.js').then(m=>console.log(Object.keys(m.PROVIDER_MEDIA).length))"
 ```
 
-**186 − 41 = 145.** The arithmetic closes.
+**212 − 47 = 165.** The arithmetic closes.
 
-And the 145 closes a second way — by wire dialect, with `format` unset meaning
-`PROVIDER_DEFAULTS` supplies `"openai"`:
+And the 165 closes a second way — the format each dialable transport declares
+(`PROVIDER_DEFAULTS` supplies `"openai"` where the entry is silent):
 
-| `transport.format` | Count |
+| format | Count |
 |-|-:|
-| *(unset → `openai`)* | 97 |
-| `openai` — declared on the entry | 26 |
-| `claude` | 9 |
+| `openai` (declared or supplied by `PROVIDER_DEFAULTS`) | 141 |
+| `claude` | 10 |
 | `openai-responses` | 3 |
+| `gemini` | 2 |
 | `ollama` | 2 |
-| `antigravity` · `commandcode` · `cursor` · `gemini` · `grok-web` · `kiro` · `perplexity-web` · `vertex` (one each) | 8 |
-| **Total** | **145** |
+| one each — `antigravity` · `commandcode` · `cursor` · `grok-web` · `kiro` · `perplexity-web` · `vertex` | 7 |
+| **Total** | **165** |
 
-> ⚠️ **The Count Discipline.** When someone asks "how many providers", the honest
-> answer is *which number do you mean*. 189 is what the drawer holds, 186 is what
-> the index admits, 145 is what a request can dial, 82 is how many distinct
-> providers own a non-`llm` media service, and 103 is how many providers the media
-> map carries.
+> answer is *which number do you mean*. 216 is what the drawer holds, 212 is what
+> the index admits, 165 is what a request can dial, 122 is how many providers the
+> media map carries, and 47 is how many of those carry no chat transport.
 > One figure collapses five facts into one and matches no measurement —
 > `CLAUDE.md` once wore "143 upstream providers", a number that matched nothing.
 > Name the count.
@@ -134,7 +131,7 @@ config, display metadata.
 
 ### Where an entry lands
 
-The directory is flat — `registry/` holds the 189 provider files plus the
+The directory is flat — `registry/` holds the 216 files (215 providers plus the `kiroModelAliases` helper) and the
 generated `index.js`, and nothing else. Its siblings one level up are `schema.js`
 (the `RegistryEntry` contract and `PROVIDER_DEFAULTS`), `REGISTRY_TEMPLATE.js`
 (copy this when adding one), `capabilities.js`, `catalogOverride.js`,
@@ -154,8 +151,8 @@ scans `registry/*.js` and would otherwise import the template as a provider.)
 | `PROVIDER_OAUTH` | `oauth` | `id` |
 | `PROVIDER_MEDIA` | the media keys (`serviceKinds`, `ttsConfig`, `searchConfig`, …) | `id` |
 
-At v1.2.5 the maps stand at **145** dialable · **1,978 models across 165 keys** ·
-**26** OAuth · **103** media keys. The model count includes the TTS voice
+At v1.2.74 the maps stand at **165** dialable · **2,554 model entries across 190 keys** ·
+**27** OAuth · **122** media keys. The model count includes the TTS voice
 tables, keyed by synthetic names (`openai-tts-models`, `openai-tts-voices`,
 `gemini-tts-voices`, `elevenlabs-tts-models`, …) rather than provider ids.
 
@@ -209,12 +206,12 @@ export default {
 ```
 
 `format` is omitted because `PROVIDER_DEFAULTS.format` is `"openai"` and the
-runtime re-applies it. Declare only what differs — which is why 97 of the 145
+runtime re-applies it. Declare only what differs — which is why 141 of the 165
 transports declare no format at all.
 
 ### Aliases
 
-**60 of the 186** imported entries carry an `alias` differing from their `id` —
+**69 of the 212** imported entries carry an `alias` differing from their `id` —
 it is what a client types before the slash (`kr/claude-sonnet-4.5`), what keys
 `PROVIDER_MODELS`, and what the second `PROVIDER_PRICING` stratum falls back to
 when the registry id misses, so it is a pricing key rather than a cosmetic one.
@@ -249,7 +246,7 @@ those lanes carry no `transport`: `el` → `elevenlabs`, `jina` / `jina-ai` →
 
 The registry's own `category` field is the lane authority — it drives the
 dashboard's grouping, and the resilience profiles key their thresholds on it. Of
-the **145 dialable chat transports**:
+the **165 dialable chat transports**:
 
 | Lane (`category`) | Chat transports | What it means |
 |-|-|-|
@@ -259,10 +256,10 @@ the **145 dialable chat transports**:
 | `webCookie` | **7** | driven through a web session cookie |
 | `free` | **3** | no cost, no key |
 
-Across *all* 186 imported entries the histogram reads **apikey 131 · oauth 23 ·
-freeTier 22 · webCookie 7 · free 3** = 186. The jumps between the two
+Across *all* 212 imported entries the histogram reads **apikey 149 · oauth 26 ·
+freeTier 27 · webCookie 7 · free 3** = 212. The jumps between the two
 histograms are the media-only lanes: they are overwhelmingly keyed API services,
-so `apikey` swells by 35 when they are counted, and `freeTier` by 6.
+so `apikey` swells by 38 when they are counted, and `freeTier` by 11.
 
 ```bash
 node -e "import('./open-sse/providers/registry/index.js').then(m=>{const c={};m.default.filter(e=>e.transport).forEach(e=>c[e.category]=(c[e.category]||0)+1);console.log(c)})"
@@ -311,34 +308,33 @@ chatgpt-web · deepseek-web · gemini-web · grok-web · muse-web · perplexity-
 devin-cli-pro · kiro · mimo-free                                                          # no cost, no key
 ```
 
-### The 41 media, search, and embedding providers
+### The 47 media, search, and embedding providers
 
 No chat transport, therefore never in `PROVIDERS` — and note the arithmetic: they
-are **41 of the 186**, closing the dialable gap exactly. Each declares
+are **47 of the 212**, closing the dialable gap exactly. Each declares
 `serviceKinds`, and nearly all add a matching `*Config` block (only `topaz` and
 `v1m` declare kinds alone), and is dispatched by its own handlers (TTS voices through `/api/media-providers/tts/*`, the rest through the
 `/v1` media routes in [API.md](./API.md#-media-search--fetch)).
 
 | Kind | Count | Providers |
 |-|-|-|
-| `webSearch` | 22 | `antigravity` · `brave-search` · `exa` · `gemini` · `glm` · `google-pse` · `kimi` · `linkup` · `minimax` · `ollama-search` · `openai` · `perplexity` · `perplexity-agent` · `searchapi` · `searxng` · `serper` · `tavily` · `tinyfish` · `vercel-ai-gateway` · `xai` · `xquik` · `youcom` |
-| `image` | 28 | `a6api` · `antigravity` · `black-forest-labs` · `chatgpt-web` · `cloudflare-ai` · `codex` · `comfyui` · `fal-ai` · `gemini` · `gemini-web` · `huggingface` · `minimax` · `muse-web` · `nanobanana` · `openai` · `recraft` · `runwayml` · `sdwebui` · `sensenova` · `stability-ai` · `tokenrouter` · `topaz` · `uc-web` · `venice` · `veoaifree-web` · `vercel-ai-gateway` · `xai` · `zenmux` |
-| `tts` | 19 | `aws-polly` · `cartesia` · `coqui` · `edge-tts` · `elevenlabs` · `fish-audio` · `gemini` · `google-tts` · `inworld` · `local-device` · `minimax` · `minimax-cn` · `nvidia` · `openai` · `openrouter` · `playht` · `selfhosted-tts` · `tortoise` · `xiaomi-mimo` |
-| `embedding` | 18 | `a6api` · `fireworks` · `gemini` · `github` · `jina-ai` · `madefaka` · `mistral` · `nebius` · `nvidia` · `openai` · `openrouter` · `selfhosted-embedding` · `together` · `tokenrouter` · `venice` · `vercel-ai-gateway` · `voyage-ai` · `zenmux` |
-| `imageToText` | 13 | `anthropic` · `gemini` · `groq` · `kimchi` · `minimax` · `mistral` · `nous` · `openai` · `openrouter` · `sensenova` · `vercel-ai-gateway` · `vertex` · `xai` |
-| `stt` | 7 | `assemblyai` · `deepgram` · `gemini` · `groq` · `huggingface` · `openai` · `selfhosted-stt` |
-| `webFetch` | 6 | `exa` · `firecrawl` · `jina-reader` · `ollama` · `tavily` · `tinyfish` |
+| `image` | 30 | `a6api` · `antigravity` · `black-forest-labs` · `chatgpt-web` · `cloudflare-ai` · `codex` · `comfyui` · `fal-ai` · `gemini` · `gemini-web` · `huggingface` · `meta` · `minimax` · `muse-web` · `nanobanana` · `openai` · `recraft` · `runwayml` · `sdwebui` · `sensenova` · `sensenova-intl` · `stability-ai` · `tokenrouter` · `topaz` · `uc-web` · `venice` · `veoaifree-web` · `vercel-ai-gateway` · `xai` · `zenmux` |
+| `webSearch` | 25 | `antigravity` · `brave-search` · `desearch` · `exa` · `gemini` · `glm` · `google-pse` · `keenable` · `kimi` · `linkup` · `minimax` · `ollama-search` · `openai` · `perplexity` · `perplexity-agent` · `searchapi` · `searxng` · `serper` · `specstream` · `tavily` · `tinyfish` · `vercel-ai-gateway` · `xai` · `xquik` · `youcom` |
+| `tts` | 20 | `aws-polly` · `cartesia` · `coqui` · `edge-tts` · `elevenlabs` · `fish-audio` · `gemini` · `google-tts` · `inworld` · `local-device` · `minimax` · `minimax-cn` · `nvidia` · `ollama-local` · `openai` · `openrouter` · `playht` · `selfhosted-tts` · `tortoise` · `xiaomi-mimo` |
+| `embedding` | 19 | `a6api` · `fireworks` · `gemini` · `github` · `jina-ai` · `madefaka` · `mistral` · `nebius` · `nvidia` · `ollama-local` · `openai` · `openrouter` · `selfhosted-embedding` · `together` · `tokenrouter` · `venice` · `vercel-ai-gateway` · `voyage-ai` · `zenmux` |
+| `imageToText` | 14 | `anthropic` · `gemini` · `groq` · `kimchi` · `minimax` · `mistral` · `nous` · `openai` · `openrouter` · `sensenova` · `sensenova-intl` · `vercel-ai-gateway` · `vertex` · `xai` |
+| `stt` | 10 | `assemblyai` · `codex` · `deepgram` · `elevenlabs` · `gemini` · `groq` · `huggingface` · `meta` · `openai` · `selfhosted-stt` |
+| `webFetch` | 7 | `exa` · `firecrawl` · `jina-reader` · `keenable` · `ollama` · `tavily` · `tinyfish` |
+| `systemone` | 7 | `cloudflare-ai` · `nace` · `ollama` · `ollama-local` · `opencode-go` · `opencode-zen` · `v1m` |
 | `video` | 4 | `muse-web` · `uc-web` · `veoaifree-web` · `xai` |
-| `systemone` | 2 | `opencode-zen` · `v1m` |
 
-That is **119 non-`llm` kind-memberships** across **82 distinct providers**,
+That is **136 non-`llm` kind-memberships** across **90 distinct providers**,
 because a provider that speaks several media kinds appears in several rows —
-`gemini` and `openai` are each in six, `exa` and `tavily` each carry search and
-fetch, `huggingface` carries image and STT.
+`gemini`, `openai` and `xai` each span many.
 
-The 41 with no transport is a *smaller* set than those 82: the other 41 of the
-82 also chat. And the built `PROVIDER_MEDIA` map carries **103 keys** — the 41
-media-only providers plus **62** that also hold a transport — which is why a
+The 47 with no transport is a *smaller* set than those 90: most of the 90 also
+chat. And the built `PROVIDER_MEDIA` map carries **122 keys** — the 47
+media-only providers plus **75** that also hold a transport — which is why a
 media key is not the same thing as a media-only provider. The `selfhosted-*` three are the "point it at your own
 box" lanes.
 
@@ -370,7 +366,7 @@ inline — each still has an executor written, with the wiring withheld:
 
 ## 🧵 Wire Formats
 
-`transport.format` names the dialect an upstream speaks. Of the **145 dialable
+`transport.format` names the dialect an upstream speaks. Of the **165 dialable
 transports** (histogram above — summed by command, never transcribed):
 
 | `format` | Count | Providers |
@@ -385,17 +381,17 @@ transports** (histogram above — summed by command, never transcribed):
 `ENDPOINT_DEFAULTS` in `open-sse/providers/schema.js` names each format's default
 endpoint (`/chat/completions` for openai, `/messages` for claude,
 `/{model}:streamGenerateContent` for gemini); a provider overrides only what
-differs. Two more fields, both measured on the 145:
+differs. Two more fields, both measured on the 165:
 
-- **`validateUrl`** — declared on **66**. This is the door the dashboard's provider
+- **`validateUrl`** — declared on **78**. This is the door the dashboard's provider
   test probes; without one, the chat path itself is the test.
-- **`quirks`** — declared on **14**: `alicode` · `alicode-intl` · `alims-intl` ·
+- **`quirks`** — declared on **16**: `alicode` · `alicode-intl` · `alims-intl` ·
   `alitp-intl` · `cerebras` · `claude` · `cline` · `clinepass` · `codestral` ·
-  `deepseek` · `minimax` · `minimax-cn` · `mistral` · `opencode`.
+  `deepseek` · `minimax` · `minimax-cn` · `mistral` · `opencode` · `qwencloud` · `sensenova-intl`.
 
 > 📌 **`transport.executor` is not how routing happens.** The field exists in the
 > schema and `PROVIDER_DEFAULTS` pins it to `"default"` — but **no registry entry
-> sets it** (0 of 186 at v1.2.5), and `getExecutor(provider)` keys on the
+> sets it** (0 of 212 at v1.2.74), and `getExecutor(provider)` keys on the
 > **provider id**. Leave it alone; reach for `executors/index.js` instead.
 
 ---
@@ -430,7 +426,7 @@ imports today — a bridge written but not yet wired, worth a look before it rot
 
 **`default.js` handles any OpenAI-compatible provider.** `getExecutor` looks the
 provider id up in its map; on a miss it memoizes a `DefaultExecutor` for that id
-and returns it. Most of the 145 never need anything else.
+and returns it. Most of the 165 never need anything else.
 
 ```js
 const executors = { azure: new AzureExecutor(), kiro: new KiroExecutor(), /* … */ };
@@ -535,7 +531,7 @@ else.
 
 ### ✅ The index is generated — and the emitter is here
 
-`registry/index.js` is an **auto-generated static import list** — 186
+`registry/index.js` is an **auto-generated static import list** — 212
 `import pN from "./{id}.js"` lines followed by an array literal — **not** a
 directory scan. Its first line says so:
 
@@ -578,8 +574,8 @@ node scripts/generate-registry-index.mjs --dry    # shows the census, writes not
    dialable count by exactly one *only if* you declared a `transport`:
 
 ```bash
-node -e "import('./open-sse/providers/registry/index.js').then(m=>console.log(m.default.length))"                    # 186 → 187
-node -e "import('./open-sse/providers/index.js').then(m=>console.log(Object.keys(m.PROVIDERS).length))"               # 145 → 146 (chat transport)
+node -e "import('./open-sse/providers/registry/index.js').then(m=>console.log(m.default.length))"                    # 212 → 213
+node -e "import('./open-sse/providers/index.js').then(m=>console.log(Object.keys(m.PROVIDERS).length))"               # 165 → 166 (chat transport)
 node -e "import('./open-sse/providers/index.js').then(m=>console.log(!!m.PROVIDERS['{id}']))"                         # true
 ```
 
@@ -608,7 +604,7 @@ export default {
 };
 ```
 
-It will not appear in `PROVIDERS` — that is correct, and it is one of the 41.
+It will not appear in `PROVIDERS` — that is correct, and it is one of the 47.
 Its service kinds land in `PROVIDER_MEDIA`, and the dashboard surfaces it under
 **Media Providers** with the API at `/api/media-providers/*`.
 
