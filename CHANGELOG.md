@@ -1,3 +1,24 @@
+# v1.2.74: The True Hash 🔧🌊💜
+
+> *"The hull failed on a hash no registry ever spoke, and the tide that followed proved the true value twice over. This tide mends the one line, sweeps the whole changed set against the registry, and proves a real clean install before the mast is raised again."*
+
+**The change.** A one-line integrity mend for the v1.2.73 hull failure (Docker run 48932168361, npm ci EINTEGRITY on `node_modules/wreq-js@3.3.0`): the lockfile stored `sha512-dawhEbhvd5hxivKZSvv/mAQGO3mwZYESyctOvIIZ/H3DvQJzUM2UoFQsij0fg7hIClQ/GEQgg+2259UcFwhpMQ==` while the registry `dist.integrity` is `sha512-mC8QPmEXPrW0ARQvT2WJgwrv9ISdOiAT/9KfoWcbFvvKaLWlI7NgrAmkAt3swPwCgVlCjD/O8XmQE+M56nM9jg==`. The mended line now carries the registry value. v1.2.74 is minted as a fresh patch per the Star's ruling; v1.2.72 and v1.2.73 both remain released without hulls, recorded below as named gaps, their tags and Releases untouched.
+
+**What sailed**
+- **The mend:** exactly one integrity line in `package-lock.json` (`node_modules/wreq-js` 3.3.0) replaced with the registry-verified hash. The registry in use was `https://registry.npmjs.org/` with no project or user `.npmrc` redirect present, so no mirror served the bad value into this lock; the stored hash was simply stale.
+- **The sweep gate:** every lock entry whose version or integrity changed across the last two tides vs `origin/main~2` was checked against live registry `dist.integrity`: `node-forge@1.4.4`, `undici@7.30.5`, `wreq-js@3.3.0`, all ten `@wreq-js/binding-*@3.3.0`, `cross-spawn@7.1.2`, `minimatch` (both lanes), and `@isaacs/nonrecursive-glob-match@1.1.0`. All MATCH after the mend; the wreq-js mismatch was the only one.
+- **Version bump:** 1.2.73 to 1.2.74 across `package.json`, both `package-lock.json` version lines, `docker-compose.example.yml`, and the gitignored live chart on disk (bumped, never staged).
+
+**Proof**
+- Mend diff: the single wreq-js integrity line (plus the two lockfile version lines from the bump); no other lock churn.
+- Tarball proof: the live `wreq-js-3.3.0.tgz` (166763 bytes) hashes to the mended value, agreeing with the registry packument; verified by two independent instruments.
+- Real clean install in a temp dir outside the repo with `npm@10.9.8 ci`: exit 0, `wreq-js` present (see the sealing record for the verbatim exit line).
+- npm 10 emnapi guard: PASS (`node_modules/@emnapi/core`, `node_modules/@emnapi/runtime`).
+- No-undef sweep: clean. Registry census and docker pin guard: current-pin cases pass; the one pre-existing v1.1.0 history case stays red at that pristine tag, not this tide's doing.
+
+**Named holds**
+- v1.2.72 (released, no hull) and v1.2.73 (released, no hull): both are recorded hull-less releases. Their tags and Releases stay untouched; their failed runs are deterministic (lock desync, then EINTEGRITY), so reruns on those SHAs would fail identically. Recovery, if ever wanted, is a fresh patch per tide, as this one.
+
 # v1.2.73: The Mended Lock 🔧🌊💜
 
 > *"The tide that followed the six harbors home found the lock miscounted, and the hull never formed. This tide mends the count so the next hull can form on true water."*
