@@ -17,6 +17,7 @@ import { normalizeProviderId, normalizeProviderSpecificData } from "@/lib/provid
 // to `undefined` instead of deleting, a third variant of one law.
 import { maskConnectionForRead } from "@/lib/db/repos/proxyRedaction.js";
 import * as log from "@/sse/utils/logger.js";
+import { backfillCodeBuddyIntlIdentity } from "@/lib/oauth/providers";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,7 @@ async function normalizeProxyPoolId(proxyPoolId) {
 // GET /api/providers - List all connections
 export async function GET() {
   try {
+    await backfillCodeBuddyIntlIdentity();
     const connections = await getProviderConnections();
 
     // Build nodeNameMap for compatible providers (id → name)

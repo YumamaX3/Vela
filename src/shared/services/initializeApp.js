@@ -127,6 +127,8 @@ async function runHeavyStartup() {
     .then(({ startBackgroundTokenRefresh }) => startBackgroundTokenRefresh())
     .catch((e) => log.warn("SERVICES", "[BackgroundTokenRefresh] scheduler start failed:", e.message));
 
+  startLockReleaseProbeScheduler();
+
   // Storage Covenant Wave B3 — the backup scheduler. Env-only policy
   // (VELA_BACKUP_ENABLED), default OFF, fail-open by law. configureBackupScheduler
   // is idempotent and self-gates on the enabled flag.
@@ -150,6 +152,31 @@ async function runHeavyStartup() {
   import("@/sse/services/usageDigest.js")
     .then(({ configureDigestScheduler }) => configureDigestScheduler())
     .catch((e) => log.warn("SERVICES", "[digest] scheduler start failed:", e.message));
+}
+
+let lockProbeStarted = false;
+function startLockReleaseProbeScheduler() {
+  if (lockProbeStarted) return;
+  lockProbeStarted = true;
+  const tick = async () => {
+    try {
+      const { sweepLockReleaseProbes } = await import("open-sse/services/lockReleaseProbe.js");
+      const { probeLockedConnection } = await import("@/sse/services/auth.js");
+      const { getUsageForProvider } = await import("open-sse/services/usage.js");
+      const { getProviderConnections } = await import("@/lib/localDb");
+      const connections = (await getProviderConnections()).filter((c) => c.isActive !== false && Object.keys(c || {}).some((k) => k.startsWith("modelLock_")));
+      for (const connection of connections) {
+        await probeLockedConnection(connection, (conn) => getUsageForProvider(conn));
+      }
+      void sweepLockReleaseProbes;
+    } catch (e) {
+      log.warn("SERVICES", "[LockReleaseProbe] sweep failed:", e.message);
+    }
+  };
+  const initial = setTimeout(() => { void tick(); }, 30000);
+  if (initial.unref) initial.unref();
+  const interval = setInterval(() => { void tick(); }, 5 * 60 * 1000);
+  if (interval.unref) interval.unref();
 }
 
 function hasQuotaAutoPingEnabled(settings) {

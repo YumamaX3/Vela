@@ -1,0 +1,31 @@
+export default {
+  id: "daoxe",
+  alias: "dx",
+  uiAlias: "dx",
+  display: {
+    name: "DaoXE",
+    icon: "auto_awesome",
+    color: "#10B981",
+    textIcon: "DX",
+    website: "https://daoxe.com",
+    notice: { apiKeyUrl: "https://daoxe.com/token" },
+  },
+  category: "freeTier",
+  authType: "apikey",
+  authModes: ["apikey"],
+  transport: {
+    baseUrl: "https://api.daoxe.com/v1/chat/completions",
+  },
+  serviceKinds: ["llm"],
+  models: [
+    { id: "claude-sonnet-4-6", name: "claude-sonnet-4-6" },
+    { id: "claude-opus-4-8", name: "claude-opus-4-8" },
+    { id: "claude-haiku-4-5-20251001", name: "claude-haiku-4-5-20251001" },
+    { id: "gpt-5.5", name: "gpt-5.5" },
+    { id: "gpt-5.4", name: "gpt-5.4" },
+    { id: "gemini-3.1-pro-preview", name: "gemini-3.1-pro-preview" },
+    { id: "grok-4.5", name: "grok-4.5" },
+    { id: "grok-4.3", name: "grok-4.3" },
+    { id: "kimi-k2.5", name: "kimi-k2.5" },
+  ],
+};

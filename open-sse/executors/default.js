@@ -9,6 +9,26 @@ import { proxyAwareFetch } from "../utils/proxyFetch.js";
 import { injectReasoningContent } from "../utils/reasoningContentInjector.js";
 import { stripUnsupportedParams } from "../transformer/translator/concerns/paramSupport.js";
 import { unwrapClinepassEnvelope } from "../utils/clinepassEnvelope.js";
+import { claudeTlsFetch, isClaudeTlsReady, isClaudeTlsCertError, disableClaudeTls } from "../services/claudeTlsClient.js";
+import { restoreClaudeThinking } from "../services/claudeThinkingStore.js";
+import { parseQuotaHeaders } from "../services/quotaHeaders.js";
+import { randomUUID } from "node:crypto";
+
+// wreq-js drives the proxy tunnel itself, so proxyAwareFetch hands it the resolved proxy URL.
+// A cert failure (TLS-inspecting proxy or antivirus) replays once on the native path.
+const CLAUDE_TLS_DIRECT_FETCH = Object.assign(
+  async (url, options, proxyUrl) => {
+    try {
+      return await claudeTlsFetch(url, options, proxyUrl);
+    } catch (error) {
+      if (!isClaudeTlsCertError(error)) throw error;
+      disableClaudeTls(error.message);
+      const { directFetch, proxyUrl: _proxyUrl, ...nativeOptions } = options;
+      return proxyAwareFetch(url, nativeOptions, proxyUrl ? { enabled: true, url: proxyUrl } : null);
+    }
+  },
+  { proxyCapable: true }
+);
 
 // Auth header descriptors — derived from registry transport.auth, fallback to hardcoded defaults.
 const BEARER = { combined: true, header: "Authorization", scheme: "bearer" };
@@ -115,7 +135,58 @@ export class DefaultExecutor extends BaseExecutor {
     super(provider, PROVIDERS[provider] || PROVIDERS.openai);
   }
 
+  async execute(args) {
+    if (!args.directFetch && this.usesClaudeCodeWire(args)) {
+      args = { ...args, directFetch: CLAUDE_TLS_DIRECT_FETCH };
+    }
+    const result = await super.execute(args);
+    // Wave D2 close (additive, fail-open): capture inbound quota headers from
+    // the provider registry row's declared names when present, else the
+    // well-known set parseQuotaHeaders already knows. Never throws.
+    try {
+      const headers = result?.response?.headers;
+      if (headers) {
+        const declared = this.config?.quotaHeaders;
+        const captured = Array.isArray(declared) && declared.length
+          ? Object.fromEntries(declared.map((n) => [n, headers.get?.(n)]).filter(([, v]) => v != null))
+          : parseQuotaHeaders(headers);
+        if (captured && Object.keys(captured).length) {
+          (args.log || console).debug?.("[quotaHeaders]", JSON.stringify(captured));
+        }
+      }
+    } catch { /* capture must never fail a completed request */ }
+    return result;
+  }
+
+  // Claude OAuth to first-party Anthropic rides the Claude Code TLS and header wire once wreq-js is loaded.
+  usesClaudeCodeWire({ model, stream, credentials } = {}) {
+    if (this.provider !== "claude") return false;
+    let url;
+    try { url = this.buildUrl(model, stream, 0, credentials); } catch { return false; }
+    if (!url || !String(url).includes("api.anthropic.com")) return false;
+    return isClaudeTlsReady();
+  }
+
   transformRequest(model, body, stream, credentials) {
+    // Restore signed thinking the store kept for clients that cannot replay it (executor seam; translator lane is upstream of this).
+    if (this.provider === "claude" && body?.thinking?.type && body.thinking.type !== "disabled" && Array.isArray(body.messages)) {
+      const segs = restoreClaudeThinking({
+        toolUseIds: body.messages.flatMap((m) => Array.isArray(m.content) ? m.content.filter((b) => b?.type === "tool_use").map((b) => b.id) : []),
+        provider: this.provider, model: body.model || model, connectionId: credentials?.connectionId,
+      });
+      if (segs) {
+        body = { ...body, messages: body.messages.map((m) => {
+          if (m?.role !== "assistant" || !Array.isArray(m.content)) return m;
+          const ids = new Set(m.content.filter((b) => b?.type === "tool_use").map((b) => b.id));
+          const mine = segs.filter((s) => ids.has(s.toolUseId));
+          if (!mine.length) return m;
+          const byId = new Map(mine.map((s) => [s.toolUseId, s.blocks]));
+          const out = [];
+          for (const b of m.content) { if (b?.type === "tool_use" && byId.has(b.id)) out.push(...byId.get(b.id)); out.push(b); }
+          return { ...m, content: out };
+        }) };
+      }
+    }
     let transformed = this.applyJsonSchemaFallback(body);
 
     if (transformed && typeof transformed === "object") {

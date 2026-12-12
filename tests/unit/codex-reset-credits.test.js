@@ -32,7 +32,7 @@ vi.mock("@/lib/network/connectionProxy", async (importOriginal) => {
   };
 });
 
-vi.mock("@/app/api/usage/[connectionId]/route.js", () => ({
+vi.mock("@/lib/credentialRefresh.js", () => ({
   refreshAndUpdateCredentials: mocks.refreshAndUpdateCredentials,
 }));
 

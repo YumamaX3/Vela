@@ -42,6 +42,9 @@ import {
   isSemaphoreCapacityError,
 } from "open-sse/services/accountSemaphore.js";
 import { cacheClaudeHeaders } from "open-sse/utils/claudeHeaderCache.js";
+import { checkAdmission } from "open-sse/services/admissionLimits.js";
+import { errorResponse as admissionErrorResponse } from "open-sse/utils/error.js";
+import { sumKeyUsage, windowStartDateKey, BUDGET_SCOPES } from "../services/keyGate.js";
 
 /**
  * Resolve an advisory connection preference for (provider, model) — e.g. the
@@ -63,7 +66,27 @@ export async function resolveConnectionPreference(provider, model) {
  * Supports: OpenAI, Claude, Gemini, OpenAI Responses API formats
  * Format detection and translation handled by translator
  */
+// Wave D2 close: stamp the keyGate verdict headers onto the client Response.
+// One seam for every chat caller: handleChat owns the gate verdict and the
+// final Response, so stamping here covers all seven route callers at once.
+// Fail-open: a non-Response or headerless verdict passes through untouched.
+function stampQuotaHeaders(request, response) {
+  try {
+    const headers = response?.headers;
+    if (!headers || typeof headers.set !== "function") return response;
+    const verdictHeaders = request?.__velaVerdictHeaders;
+    if (verdictHeaders && typeof verdictHeaders === "object") {
+      for (const [k, v] of Object.entries(verdictHeaders)) headers.set(k, String(v));
+    }
+  } catch { /* stamping never breaks a response */ }
+  return response;
+}
+
 export async function handleChat(request, clientRawRequest = null) {
+  return stampQuotaHeaders(request, await handleChatInner(request, clientRawRequest));
+}
+
+async function handleChatInner(request, clientRawRequest = null) {
   // Migration 025 — the in-flight slot (maxConcurrentRequests) reserved at
   // gate pass is held until this request's response SETTLES. The body lives
   // in runChat; this wrapper only owns the release, so every return path —
@@ -134,10 +157,29 @@ async function gateChat(request, clientRawRequest, ctx) {
     // key (isInternal=1, loopback-pinned, hidden from every list) resolves here.
     gate = await authorizeApiRequest(request, { requestModel: modelStr, comboModels: gateComboModels, settings, allowInternal: true, kind: "llm" });
     if (!gate.ok) return gate.response;
+    // Wave E3 admission pre-flight: context window plus token-budget reservation.
+    // Fail-open on unknown models inside checkAdmission; infrastructure errors here never refuse traffic.
+    try {
+      let tokensUsedToday = 0;
+      const keyRow = gate.key;
+      if (keyRow?.tokenBudgetDaily) {
+        const scope = BUDGET_SCOPES.includes(keyRow.budgetScope) ? keyRow.budgetScope : "daily";
+        tokensUsedToday = (await sumKeyUsage(keyRow.keyId, windowStartDateKey(scope)))?.tokens ?? 0;
+      }
+      const admission = checkAdmission({
+        body,
+        modelStr,
+        key: keyRow,
+        tokensUsedToday,
+        logInfo: (m) => log.info("ADMISSION", m),
+      });
+      if (!admission.ok) return admissionErrorResponse(admission.status, admission.message);
+    } catch { /* admission must never break a legal request */ }
   }
   // Hand the parsed body, the resolved model/settings, and the masked key
   // identity to the gated body — one parse, one settings read.
   Object.assign(ctx, { body, modelStr, settings, fallbackRulesRepo, clientRawRequest, apiKey });
+  try { if (gate?.headers && request) request.__velaVerdictHeaders = gate.headers; } catch { /* best effort */ }
   return gate;
 }
 

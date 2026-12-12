@@ -29,6 +29,7 @@ export default {
     // Shares Cline's {"success":true,"data":{...}} non-stream envelope
     // (upstream 9router 122f23ee — ADR-004 M2)
     quirks: { clineEnvelope: true },
+    usage: { url: "https://api.cline.bot/api/v1/users/me/plan/usage-limits" },
     auth: {
       combined: true,
       header: "Authorization",

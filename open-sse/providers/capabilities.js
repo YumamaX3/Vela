@@ -202,6 +202,11 @@ const CODEX_EXTENDED_CAPS = { ...CODEX_GPT_56_DEFAULT_CAPS, contextWindow: 87200
  * Provider-specific capability overrides. Keyed by provider alias/id.
  */
 export const PROVIDER_CAPABILITIES = {
+  "kenari": {
+    "llama-3-3-70b-instruct:free": { tools: true, contextWindow: 131072 },
+    "nemotron-3-5-super-vl:free": { vision: true, reasoning: true, tools: true, contextWindow: 1000000, maxOutput: 131072 },
+    "nvidia/nemotron-3.5-super-vl:free": { vision: true, reasoning: true, tools: true, contextWindow: 1000000, maxOutput: 131072 },
+  },
   // NVIDIA NIM is OpenAI-compatible → rejects MiniMax/GLM native `thinking` field.
   // Force openai reasoning_effort format for its reasoning models. #issue
   "nvidia": {

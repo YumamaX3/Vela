@@ -3,6 +3,7 @@ const fs = require("fs");
 const forge = require("node-forge");
 const { MITM_DIR } = require("../paths");
 const { log } = require("../logger");
+const { restrictPrivateKeyPermissions } = require("./keyPermissions");
 
 const ROOT_CA_KEY_PATH = path.join(MITM_DIR, "rootCA.key");
 const ROOT_CA_CERT_PATH = path.join(MITM_DIR, "rootCA.crt");
@@ -25,6 +26,8 @@ function isCertExpired(certPath) {
  * This Root CA will sign all dynamic leaf certificates
  */
 function generateRootCA() {
+  // Retro-fit keys created by older releases with the default umask (0644).
+  restrictPrivateKeyPermissions(ROOT_CA_KEY_PATH);
   const exists = fs.existsSync(ROOT_CA_KEY_PATH) && fs.existsSync(ROOT_CA_CERT_PATH);
   if (exists && !isCertExpired(ROOT_CA_CERT_PATH)) {
     log("✅ Root CA already exists");
@@ -86,7 +89,9 @@ function generateRootCA() {
   const privateKeyPem = forge.pki.privateKeyToPem(keys.privateKey);
   const certPem = forge.pki.certificateToPem(cert);
 
-  fs.writeFileSync(ROOT_CA_KEY_PATH, privateKeyPem);
+  fs.writeFileSync(ROOT_CA_KEY_PATH, privateKeyPem, { mode: 0o600 });
+  // writeFileSync only applies mode on creation, so enforce it if a stale key survived.
+  restrictPrivateKeyPermissions(ROOT_CA_KEY_PATH);
   fs.writeFileSync(ROOT_CA_CERT_PATH, certPem);
 
   log("✅ Root CA generated successfully");
@@ -100,6 +105,10 @@ function loadRootCA() {
   if (!fs.existsSync(ROOT_CA_KEY_PATH) || !fs.existsSync(ROOT_CA_CERT_PATH)) {
     throw new Error("Root CA not found. Generate it first.");
   }
+
+  // Harden before reading so a key from an older release is fixed the first
+  // time any signing path touches it.
+  restrictPrivateKeyPermissions(ROOT_CA_KEY_PATH);
 
   const keyPem = fs.readFileSync(ROOT_CA_KEY_PATH, "utf8");
   const certPem = fs.readFileSync(ROOT_CA_CERT_PATH, "utf8");

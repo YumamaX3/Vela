@@ -620,6 +620,11 @@ export async function proxyAwareFetch(url, options = {}, proxyOptions = null) {
   const envProxyUrl = connectionProxyUrl ? null : normalizeProxyUrl(getEnvProxyUrl(targetUrl));
   const proxyUrl = connectionProxyUrl || envProxyUrl;
 
+  // Protocol adapters that own their transport drive the proxy themselves.
+  if (proxyUrl && options?.directFetch?.proxyCapable === true) {
+    return await options.directFetch(url, { ...options, proxyUrl }, proxyUrl);
+  }
+
   // MITM DNS bypass: for known MITM-intercepted hosts, resolve real IP to avoid DNS spoof
   if (shouldBypassMitmDns(targetUrl)) {
     if (proxyUrl) {
@@ -660,13 +665,16 @@ export async function proxyAwareFetch(url, options = {}, proxyOptions = null) {
     }
   }
 
+  if (!proxyUrl && options.directFetch) return await options.directFetch(url, options);
+
   // got-scraping disabled — use native fetch directly
   // (Re-enable per-host by wrapping with tryGotScrapingFetch when needed)
   try {
     return await originalFetch(url, options);
   } catch (error) {
     if (
-      !options.signal?.aborted
+      !options.directFetch
+      && !options.signal?.aborted
       && isBodyReplaySafe(options.body)
       && isFreshSocketReplayEnabled()
       && isStaleSocketError(error)

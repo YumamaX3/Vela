@@ -1,6 +1,7 @@
 import { Buffer } from "node:buffer";
 import { createErrorResult } from "../utils/error.js";
 import { HTTP_STATUS } from "../config/runtimeConfig.js";
+import { transcribeGeminiLive } from "./geminiLiveStt.js";
 
 // Build auth headers from sttConfig + token
 function buildAuthHeaders(cfg, token) {
@@ -193,9 +194,11 @@ export async function handleSttCore({ provider, model, formData, credentials, st
       case "nvidia-asr":      return await transcribeNvidia(cfg, file, model, token);
       case "huggingface-asr": return await transcribeHuggingFace(cfg, file, model, token);
       case "gemini-stt":      return await transcribeGemini(cfg, file, model, token, formData);
+      case "gemini-live":     return await transcribeGeminiLive({ cfg, file, model, token, formData, mimeType: resolveAudioContentType(file) }).then((r) => jsonResponse({ text: r.text || "" }));
       default:                return await transcribeOpenAICompatible(cfg, file, model, token, formData);
     }
   } catch (err) {
-    return createErrorResult(HTTP_STATUS.BAD_GATEWAY, err.message || "STT request failed");
+    const st = err?.status >= 400 && err?.status <= 599 ? err.status : HTTP_STATUS.BAD_GATEWAY;
+    return createErrorResult(st, err.message || "STT request failed");
   }
 }

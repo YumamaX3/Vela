@@ -1,0 +1,27 @@
+export default {
+  id: "specstream",
+  priority: 999,
+  alias: "specstream",
+  uiAlias: "specstream",
+  display: {
+    name: "SpecStream",
+    icon: "travel_explore",
+    color: "#6366F1",
+    textIcon: "SS",
+    website: "https://specstream.ai",
+    notice: { apiKeyUrl: "https://specstream.ai/dashboard" },
+  },
+  category: "apikey",
+  authType: "apikey",
+  serviceKinds: ["webSearch"],
+  searchConfig: {
+    baseUrl: "https://api.specstream.ai/v1/web-search",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "bearer",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 10000,
+  },
+};

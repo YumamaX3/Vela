@@ -5,6 +5,7 @@ import { applyOutboundProxyEnv } from "@/lib/network/outboundProxy";
 import { verifyDashboardPassword } from "@/lib/auth/dashboardSession";
 import { IMPORT_SECTIONS, projectPayloadToSections, normalizeBackupScope } from "@/lib/db/repos/backupSecurity.js";
 import * as log from "@/sse/utils/logger.js";
+import { gzipSync, gunzipSync } from "node:zlib";
 
 const CLI_TOKEN_HEADER = "x-vela-cli-token";
 const PASSWORD_HEADER = "x-9r-password";
@@ -73,6 +74,11 @@ export async function GET(request) {
       if (wanted.length > 0) selected = wanted;
     }
     const payload = await exportDb({ redact: true });
+    if (searchParams.get("format") === "gzip") {
+      const filtered = selected ? await projectPayloadToSections(payload, selected) : payload;
+      const gz = gzipSync(Buffer.from(JSON.stringify(filtered), "utf8"));
+      return new Response(gz, { headers: { "Content-Type": "application/gzip", "Content-Disposition": 'attachment; filename="vela-export.json.gz"' } });
+    }
     if (selected) {
       const filtered = await projectPayloadToSections(payload, selected);
       return NextResponse.json(filtered);
@@ -86,7 +92,16 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const body = await request.json();
+    let body;
+    const ct = request.headers.get("content-type") || "";
+    if (ct.includes("application/gzip")) {
+      const raw = Buffer.from(await request.arrayBuffer());
+      if (raw.length > 25 * 1024 * 1024) return NextResponse.json({ error: "Upload exceeds 25 MiB cap" }, { status: 413 });
+      const text = gunzipSync(raw, { maxOutputLength: 2 * 1024 * 1024 * 1024 }).toString("utf8");
+      body = JSON.parse(text);
+    } else {
+      body = await request.json();
+    }
     const { password, adoptSecrets, sections, dryRun, velaBackup, manifest: artifactManifest, payload: artifactPayload } = body;
     let { scope: restoreScope } = body;
     // A scoped backup ARTIFACT (produced by /api/backup/export or GET ?scope=)

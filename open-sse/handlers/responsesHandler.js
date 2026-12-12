@@ -9,6 +9,7 @@ import { convertResponsesApiFormat } from "../transformer/translator/formats/res
 import { createResponsesApiTransformStream } from "../transformer/responsesTransformer.js";
 import { convertResponsesStreamToJson } from "../transformer/streamToJsonConverter.js";
 import { SSE_HEADERS_CORS } from "../utils/sseConstants.js";
+import { ResponsesJsonIdleTimeoutError } from "../utils/responsesJsonIdleTimeout.js";
 
 /**
  * Handle /v1/responses request
@@ -72,6 +73,13 @@ export async function handleResponsesCore({ body, modelInfo, credentials, log, o
       };
     } catch (error) {
       keeperLog.error("STREAM", "[Responses API] Stream-to-JSON conversion failed:", (error?.message ?? error));
+      if (error instanceof ResponsesJsonIdleTimeoutError) {
+        return {
+          success: false,
+          status: 504,
+          error: "Upstream Responses stream stalled while preparing JSON"
+        };
+      }
       return {
         success: false,
         status: 500,

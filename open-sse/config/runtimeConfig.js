@@ -54,6 +54,10 @@ export const SEARXNG_URL = envUrl("SEARXNG_URL", "http://localhost:8888/search")
 // applyNetworkTimeoutOverrides below; the env value stays the fallback.
 const STREAM_STALL_TIMEOUT_DEFAULT = envMs("STREAM_STALL_TIMEOUT_MS", 360 * 1000);
 export let STREAM_STALL_TIMEOUT_MS = STREAM_STALL_TIMEOUT_DEFAULT;
+// Idle deadline for a Responses SSE stream buffered into a non-streaming reply.
+// A stalled buffered read must surface as a routable error, not hang the request.
+// Env: RESPONSES_JSON_IDLE_TIMEOUT_MS.
+export const RESPONSES_JSON_IDLE_TIMEOUT_MS = envMs("RESPONSES_JSON_IDLE_TIMEOUT_MS", 120 * 1000);
 
 // Time-to-first-token timeout (prompt prefill). Env: STREAM_FIRST_CHUNK_TIMEOUT_MS.
 const STREAM_FIRST_CHUNK_TIMEOUT_DEFAULT = envMs("STREAM_FIRST_CHUNK_TIMEOUT_MS", 200 * 1000);

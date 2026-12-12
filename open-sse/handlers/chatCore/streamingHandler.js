@@ -24,11 +24,79 @@ const CODEX_SOURCE_TO_TARGET = {
   [FORMATS.GEMINI]: FORMATS.ANTIGRAVITY,
   [FORMATS.GEMINI_CLI]: FORMATS.ANTIGRAVITY,
 };
+// How long to hold a stream while waiting for the first real output. Past this
+// the stream is released unconditionally: a slow reasoning model must not be
+// mistaken for a dead one, and holding bytes forever would starve clients.
+const EMPTY_STREAM_GATE_MAX_MS = Number(process.env.EMPTY_STREAM_GATE_MAX_MS) > 0
+  ? Number(process.env.EMPTY_STREAM_GATE_MAX_MS)
+  : 120 * 1000;
+
+const GATE_DEADLINE = Symbol("gate-deadline");
+
+// Hold a stream until it proves it will answer. An upstream can accept a
+// request with HTTP 200, emit the SSE preamble, then close without a token.
+// Nothing has reached the client yet in that window, so the attempt can fail
+// and another account can be tried. A deadline release instead delivers,
+// because a slow model is not a dead one.
+async function gateOnFirstProductiveOutput(readable, isProductive, maxWaitMs) {
+  const reader = readable.getReader();
+  const buffered = [];
+  let pendingRead = null;
+  let timer = null;
+  let upstreamEnded = false;
+  let hitDeadline = false;
+  const deadline = new Promise(resolve => {
+    timer = setTimeout(() => resolve(GATE_DEADLINE), maxWaitMs);
+  });
+  try {
+    while (!isProductive()) {
+      pendingRead = pendingRead || reader.read();
+      const winner = await Promise.race([pendingRead, deadline]);
+      if (winner === GATE_DEADLINE) { hitDeadline = true; break; }
+      pendingRead = null;
+      if (winner.done) { upstreamEnded = true; break; }
+      if (winner.value) buffered.push(winner.value);
+    }
+  } catch {
+    pendingRead = null;
+    upstreamEnded = true;
+  } finally {
+    clearTimeout(timer);
+  }
+  if (upstreamEnded && !isProductive()) {
+    Promise.resolve(reader.cancel()).catch(() => { });
+    return { deliver: false, reason: "empty-eof", body: null };
+  }
+  const carried = pendingRead;
+  pendingRead = null;
+  const body = new ReadableStream({
+    async start(controller) {
+      try {
+        for (const chunk of buffered) controller.enqueue(chunk);
+        if (carried) {
+          const first = await carried;
+          if (first.done) { controller.close(); return; }
+          if (first.value) controller.enqueue(first.value);
+        }
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value) controller.enqueue(value);
+        }
+        controller.close();
+      } catch (err) {
+        controller.error(err);
+      }
+    },
+    cancel(reason) { reader.cancel(reason).catch(() => {}); }
+  });
+  return { deliver: true, reason: hitDeadline ? "deadline" : "productive", body };
+}
 
 /**
  * Determine which SSE transform stream to use based on provider/format.
  */
-function buildTransformStream({ provider, sourceFormat, targetFormat, userAgent, reqLogger, toolNameMap, customToolNames, model, connectionId, body, onStreamComplete, apiKey }) {
+function buildTransformStream({ provider, sourceFormat, targetFormat, userAgent, reqLogger, toolNameMap, customToolNames, model, connectionId, body, onStreamComplete, apiKey, onFirstProductive }) {
   const isDroidCLI = userAgent?.toLowerCase().includes("droid") || userAgent?.toLowerCase().includes("codex-cli");
   // Responses-API providers (e.g. codex) emit Responses SSE → translate into client format
   const isResponsesProvider = PROVIDERS[provider]?.format === FORMATS.OPENAI_RESPONSES;
@@ -36,27 +104,32 @@ function buildTransformStream({ provider, sourceFormat, targetFormat, userAgent,
 
   if (needsCodexTranslation) {
     const codexTarget = CODEX_SOURCE_TO_TARGET[sourceFormat] || FORMATS.OPENAI;
-    return createSSETransformStreamWithLogger(FORMATS.OPENAI_RESPONSES, codexTarget, provider, reqLogger, toolNameMap, model, connectionId, body, onStreamComplete, apiKey, customToolNames);
+    return createSSETransformStreamWithLogger(FORMATS.OPENAI_RESPONSES, codexTarget, provider, reqLogger, toolNameMap, model, connectionId, body, onStreamComplete, apiKey, customToolNames, onFirstProductive);
   }
 
   if (needsTranslation(targetFormat, sourceFormat)) {
-    return createSSETransformStreamWithLogger(targetFormat, sourceFormat, provider, reqLogger, toolNameMap, model, connectionId, body, onStreamComplete, apiKey, customToolNames);
+    return createSSETransformStreamWithLogger(targetFormat, sourceFormat, provider, reqLogger, toolNameMap, model, connectionId, body, onStreamComplete, apiKey, customToolNames, onFirstProductive);
   }
 
-  return createPassthroughStreamWithLogger(provider, reqLogger, model, connectionId, body, onStreamComplete, apiKey);
+  return createPassthroughStreamWithLogger(provider, reqLogger, model, connectionId, body, onStreamComplete, apiKey, toolNameMap, onFirstProductive);
 }
 
 /**
  * Handle streaming response — pipe provider SSE through transform stream to client.
  */
-export async function handleStreamingResponse({ providerResponse, provider, model, sourceFormat, targetFormat, userAgent, body, stream, translatedBody, finalBody, requestStartTime, connectionId, apiKey, clientRawRequest, onRequestSuccess, reqLogger, toolNameMap, customToolNames, streamController, onStreamComplete, streamDetailId, pxpipe, reqTag, log, combo, guardrail, poolId = null }) {
-  if (onRequestSuccess) {
+export async function handleStreamingResponse({ providerResponse, provider, model, sourceFormat, targetFormat, userAgent, body, stream, translatedBody, finalBody, requestStartTime, connectionId, apiKey, clientRawRequest, onRequestSuccess, reqLogger, toolNameMap, customToolNames, streamController, onStreamComplete, streamDetailId, pxpipe, reqTag, log, combo, guardrail, poolId = null, attempt = null }) {
+  // With a shared attempt, onRequestSuccess waits for the gate below: an
+  // upstream that ends without output must not clear the account error state.
+  // Without one, keep the immediate call this handler always made.
+  const fireRequestSuccess = () => {
+    if (!onRequestSuccess) return;
     Promise.resolve()
       .then(onRequestSuccess)
       .catch(err => {
         keeperLog.error("STREAM", "onRequestSuccess failed:", err?.message || err);
       });
-  }
+  };
+  if (!attempt) fireRequestSuccess();
 
   // When upstream returns HTML/text instead of SSE (e.g. Cloudflare 5xx error
   // page), piping it through the SSE transform stream causes Next.js
@@ -134,7 +207,7 @@ export async function handleStreamingResponse({ providerResponse, provider, mode
     }
   }
 
-  const transformStream = buildTransformStream({ provider, sourceFormat, targetFormat, userAgent, reqLogger, toolNameMap, customToolNames, model, connectionId, body, onStreamComplete, apiKey });
+  const transformStream = buildTransformStream({ provider, sourceFormat, targetFormat, userAgent, reqLogger, toolNameMap, customToolNames, model, connectionId, body, onStreamComplete, apiKey, onFirstProductive: attempt ? () => { attempt.productive = true; } : null });
 
   // Terminal bytes when the stream aborts after HTTP 200 was already sent, so the
   // client sees a real error instead of a silently truncated stream.
@@ -178,9 +251,36 @@ export async function handleStreamingResponse({ providerResponse, provider, mode
     keeperLog.error("STREAM", "Failed to save streaming request:", err.message);
   });
 
+  // Without a shared attempt there is no productivity signal, so the gate
+  // could only ever conclude empty. Fall back to the ungated behaviour.
+  if (!attempt) {
+    return {
+      success: true,
+      response: new Response(guardedBody, { headers: SSE_HEADERS })
+    };
+  }
+
+  const gate = await gateOnFirstProductiveOutput(guardedBody, () => !!attempt.productive, EMPTY_STREAM_GATE_MAX_MS);
+
+  if (gate.reason === "deadline") {
+    keeperLog.warn("STREAM", `[${provider}/${model}] no output after ${EMPTY_STREAM_GATE_MAX_MS}ms, releasing the stream and committing to this account`);
+  }
+
+  if (!gate.deliver) {
+    // Nothing has reached the client, so this attempt can still rotate.
+    // 502 matches no fatal rule, so the credential is not deactivated for it.
+    const elapsed = Date.now() - requestStartTime;
+    const message = `[${provider}/${model}] upstream ended the stream after ${elapsed}ms without producing any output`;
+    keeperLog.warn("STREAM", `${message}, discarding this attempt and trying another account`);
+    streamController?.handleComplete?.();
+    return createErrorResult(502, message);
+  }
+
+  fireRequestSuccess();
+
   return {
     success: true,
-    response: new Response(guardedBody, { headers: SSE_HEADERS })
+    response: new Response(gate.body, { headers: SSE_HEADERS })
   };
 }
 
@@ -190,6 +290,11 @@ export async function handleStreamingResponse({ providerResponse, provider, mode
 export function buildOnStreamComplete({ provider, model, connectionId, apiKey, requestStartTime, body, stream, finalBody, translatedBody, clientRawRequest, pxpipe, rtk, httpStatus, reqTag, log, combo, poolId = null }) {
   const streamDetailId = `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 
+  // Shared with handleStreamingResponse: the transform sets productive the
+  // first time the upstream emits real output, and both the rotation gate and
+  // the recorded status read it. A tool-call-only turn counts as productive.
+  const attempt = { productive: false };
+
   const onStreamComplete = (contentObj, usage, ttftAt) => {
     const latency = {
       ttft: ttftAt ? ttftAt - requestStartTime : Date.now() - requestStartTime,
@@ -197,6 +302,9 @@ export function buildOnStreamComplete({ provider, model, connectionId, apiKey, r
     };
     const safeContent = contentObj?.content || "[Empty streaming response]";
     const safeThinking = contentObj?.thinking || null;
+
+    // A stream that never produced output is a failed attempt, not a success.
+    const status = attempt.productive ? "success" : "error";
 
     saveRequestDetail(buildRequestDetail({
       provider, model, connectionId, combo,
@@ -207,17 +315,24 @@ export function buildOnStreamComplete({ provider, model, connectionId, apiKey, r
       providerResponse: safeContent,
       response: { content: safeContent, thinking: safeThinking, type: "streaming" },
       pxpipe,
-      status: "success"
+      status
     }, { id: streamDetailId })).catch(err => {
       keeperLog.error("STREAM", "Failed to update streaming content:", err.message);
     });
 
-    // Persist stream usage to DB (no console line; the "📊 done" line below is
-    // authoritative). W1-B telemetry: latency + TTFT measured here; httpStatus
-    // is the upstream SSE response status; RTK savings ride sharedCtx.rtk.
-    saveUsageStats({ provider, model, tokens: usage, connectionId, apiKey, endpoint: clientRawRequest?.endpoint, combo, label: "STREAM USAGE", silent: true, latencyMs: latency.total, ttftMs: latency.ttft, httpStatus, rtk, poolId });
+    // Usage is recorded only for a productive attempt. An empty stream has no
+    // completion to bill, and recording it as success hid these turns.
+    if (attempt.productive) {
+      saveUsageStats({ provider, model, tokens: usage, connectionId, apiKey, endpoint: clientRawRequest?.endpoint, combo, label: "STREAM USAGE", silent: true, latencyMs: latency.total, ttftMs: latency.ttft, httpStatus, rtk, poolId });
+    }
     if (log?.line) log.line(reqTag, "📊", formatDoneLine({ usage, latency }));
   };
 
-  return { onStreamComplete, streamDetailId };
+  return { onStreamComplete, streamDetailId, attempt };
 }
+
+// Test surface for the gate. Not used at runtime.
+export const __test__ = {
+  gateOnFirstProductiveOutput,
+  EMPTY_STREAM_GATE_MAX_MS,
+};

@@ -547,6 +547,10 @@ async function startServer(apiKey, sudoPassword, forceKillPort443 = false) {
     await generateCert();
   }
 
+  // Retro-fit keys created by older releases with the default umask (0644).
+  // generateCert() is skipped when a valid CA already exists, so harden here too.
+  try { require("./cert/keyPermissions").restrictPrivateKeyPermissions(rootCAKeyPath); } catch { /* best effort */ }
+
   // Step 1.5: Auto-install Root CA if not trusted yet
   const { checkCertInstalled } = require("./cert/install");
   const rootCATrusted = await checkCertInstalled(rootCACertPath);

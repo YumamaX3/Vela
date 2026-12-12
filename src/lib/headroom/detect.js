@@ -1,4 +1,5 @@
 import { execFileSync, execSync } from "child_process";
+import { realpathSync } from "node:fs";
 import path from "path";
 
 // Extras that improve headroom compression quality. `proxy` is the base;
@@ -76,9 +77,16 @@ function pythonCandidates() {
   const list = [];
   const bin = findHeadroomBinary();
   if (bin) {
-    const dir = path.dirname(bin);
+    const launcherDir = path.dirname(bin);
+    const dirs = [launcherDir];
+    try {
+      const executableDir = path.dirname(realpathSync(bin));
+      if (executableDir !== launcherDir) dirs.unshift(executableDir);
+    } catch { }
     const names = IS_WIN ? ["python.exe", "python3.exe"] : ["python3", "python3.13", "python"];
-    for (const n of names) list.push(path.join(dir, n));
+    for (const dir of dirs) {
+      for (const n of names) list.push(path.join(dir, n));
+    }
   }
   for (const dir of EXTRA_BINS) {
     if (!dir) continue;
@@ -92,9 +100,10 @@ export function findPython310() {
   let fallback = null;
   for (const candidate of pythonCandidates()) {
     try {
-      const ver = execSync(`${candidate} --version`, {
+      const ver = execFileSync(candidate, ["--version"], {
         stdio: ["ignore", "pipe", "ignore"],
         windowsHide: true,
+        timeout: HEADROOM_PIP_TIMEOUT_MS,
         env: { ...process.env, PATH: EXTENDED_PATH },
       }).toString().trim();
       const match = ver.match(/(\d+)\.(\d+)/);

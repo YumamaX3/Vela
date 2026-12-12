@@ -11,6 +11,7 @@ import { buildFallbackChain } from "./fallbackRuleMatcher.js";
 import { parseModel } from "./model.js";
 import { peekStreamForContent, reconstructStream, isNoRetryFinish } from "./emptyFailover.js";
 import { estimateHistoryCost } from "./contextFit.js";
+import { getStickyComboModel, setStickyComboModel, clearStickyComboSession, orderModelsByChoice } from "./systemoneRouter.js";
 
 // Per-request opt-out: body.vela_disable_fallback_rules === true skips ALL
 // operator fallback-rule expansion (both pre-call and post-failure).
@@ -359,9 +360,86 @@ export function isZeroContentResponse(data) {
  * @param {Object} [options.fallbackRulesRepo] - Optional fallbackRules repo for DB-based fallback rules (Seam 2)
  * @returns {Promise<Response>}
  */
-export async function handleComboChat({ body, models, handleSingleModel, log, comboName, comboStrategy, comboStickyLimit = 1, autoSwitch = true, fallbackRulesRepo }) {
-  // Apply rotation strategy if enabled
-  let rotatedModels = getRotatedModels(models, comboName, comboStrategy, comboStickyLimit);
+export async function handleComboChat({ body, models, handleSingleModel, log, comboName, comboStrategy, comboStickyLimit = 1, autoSwitch = true, fallbackRulesRepo, sessionId = null, smartPolicy = "smart", sessionSticky = true, confidenceThreshold = 0.8, resolveSmartChoice = null }) {
+  let rotatedModels = models;
+  let activeStickyModel = null;
+  const readConfidence = (value) => {
+    const n = typeof value === "number" ? value : Number(value);
+    return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : null;
+  };
+  const invokeSmart = async () => {
+    if (typeof resolveSmartChoice !== "function") {
+      try {
+        const mod = await import("../../src/sse/services/systemoneRouter.js");
+        if (typeof mod.resolveSmartChoice === "function") return await mod.resolveSmartChoice({ body, models, log });
+      } catch { /* fall open to plain order */ }
+      return null;
+    }
+    try {
+      const out = resolveSmartChoice.length >= 2 ? await resolveSmartChoice(body, models) : await resolveSmartChoice({ body, models, log });
+      return out && typeof out === "object" ? out : null;
+    } catch { return null; }
+  };
+  if (comboStrategy === "smart" && !sessionId) {
+    try {
+      const sm = await import("../utils/sessionManager.js");
+      const sid = sm.resolveSessionIdentity?.({ body, scope: "combo-smart" })?.sessionId;
+      if (sid) sessionId = sid;
+    } catch { /* sticky stays off */ }
+  }
+  if (comboStrategy === "smart") {
+    const policy = (typeof smartPolicy === "string" ? smartPolicy : "smart").toLowerCase();
+    const isPerTurn = policy === "per-turn" || sessionSticky === false;
+    const isStrict = policy === "strict";
+    let switchThreshold = 0.8;
+    if (policy === "custom") {
+      const custom = Number(confidenceThreshold);
+      if (Number.isFinite(custom) && custom > 0) switchThreshold = custom;
+    } else if (policy === "smart-switch-70") switchThreshold = 0.7;
+    else if (policy === "smart-switch-90") switchThreshold = 0.9;
+    else if (policy.startsWith("smart-switch") || policy === "smart") {
+      const custom = Number(confidenceThreshold);
+      if (Number.isFinite(custom) && custom > 0) switchThreshold = custom;
+    }
+    switchThreshold = Math.min(1, Math.max(0.01, switchThreshold));
+    if (!isPerTurn && sessionId) {
+      activeStickyModel = getStickyComboModel(comboName, sessionId, models);
+    }
+    if (activeStickyModel) {
+      if (isStrict) {
+        rotatedModels = [activeStickyModel, ...models.filter((m) => m !== activeStickyModel)];
+        log.info("COMBO", `smart-router [strict] locked session "${sessionId}" to ${activeStickyModel}`);
+      } else {
+        const smartResult = await invokeSmart();
+        const newChoice = smartResult?.choice;
+        const conf = readConfidence(smartResult?.confidence);
+        if (newChoice && newChoice !== activeStickyModel && models.includes(newChoice) && conf !== null && conf >= switchThreshold) {
+          rotatedModels = orderModelsByChoice(models, smartResult);
+          log.info("COMBO", `smart-router [smart-switch] task changed, switched from ${activeStickyModel} to ${newChoice} (confidence: ${conf} >= ${switchThreshold})`);
+          if (sessionId) { setStickyComboModel(comboName, sessionId, newChoice); activeStickyModel = newChoice; }
+        } else {
+          rotatedModels = [activeStickyModel, ...models.filter((m) => m !== activeStickyModel)];
+          log.info("COMBO", `smart-router [smart-switch] retained prompt cache model "${activeStickyModel}"`);
+        }
+      }
+    } else {
+      const smartResult = await invokeSmart();
+      const conf = readConfidence(smartResult?.confidence);
+      if (smartResult?.choice && models.includes(smartResult.choice)) {
+        if (conf === null || conf < switchThreshold) {
+          log.info("COMBO", `smart-router confidence (${conf}) below threshold (${switchThreshold}), fallback to order: [${models.join(", ")}]`);
+        } else {
+          rotatedModels = orderModelsByChoice(models, smartResult);
+          log.info("COMBO", `smart-router selected ${smartResult.choice} (confidence: ${conf ?? "N/A"})`);
+          if (!isPerTurn && sessionId) { setStickyComboModel(comboName, sessionId, smartResult.choice); activeStickyModel = smartResult.choice; }
+        }
+      } else {
+        log.info("COMBO", `smart-router no decision, fallback to order: [${models.join(", ")}]`);
+      }
+    }
+  } else {
+    rotatedModels = getRotatedModels(models, comboName, comboStrategy, comboStickyLimit);
+  }
 
   // Seam 2 — operator-defined fallback rules v2 (Resilience Covenant +
   // v0.9.23 condition builder):
@@ -552,6 +630,7 @@ export async function handleComboChat({ body, models, handleSingleModel, log, co
 
       if (!shouldFallback && !requestScoped) {
         log.warn("COMBO", `ran aground — no next in the chain · ${modelStr}`, { status: result.status });
+        if (comboStrategy === "smart" && sessionId && modelStr === activeStickyModel) clearStickyComboSession(comboName, sessionId);
         return result;
       }
 
@@ -563,6 +642,7 @@ export async function handleComboChat({ body, models, handleSingleModel, log, co
       // checkFallbackError() reports no account fallback here on purpose (a
       // request-scoped fault must not evict a healthy account from rotation).
       if (requestScoped) {
+        if (comboStrategy === "smart" && sessionId && modelStr === activeStickyModel) clearStickyComboSession(comboName, sessionId);
         log.warn("COMBO", `rejected the request ${result.status} · ${modelStr} — trying the next`, { status: result.status });
         lastError = errorText || String(result.status);
         if (!lastStatus) lastStatus = result.status;
@@ -598,8 +678,10 @@ export async function handleComboChat({ body, models, handleSingleModel, log, co
           keeperLog.warn("PROVIDERS", "fallback-rules post-failure lookup failed:", err.message);
         }
       }
+      if (comboStrategy === "smart" && sessionId && modelStr === activeStickyModel) clearStickyComboSession(comboName, sessionId);
       log.warn("COMBO", `stumbled — trying the next · ${modelStr}`, { status: result.status });
     } catch (error) {
+      if (comboStrategy === "smart" && sessionId && modelStr === activeStickyModel) clearStickyComboSession(comboName, sessionId);
       // Catch unexpected exceptions to ensure fallback continues
       lastError = error.message || String(error);
       if (!lastStatus) lastStatus = 500;

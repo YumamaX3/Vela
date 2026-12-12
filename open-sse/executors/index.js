@@ -35,8 +35,12 @@ import TraeExecutor from "./trae.js";
 import ZedExecutor from "./zed.js";
 import WindsurfExecutor from "./windsurf.js";
 import { DefaultExecutor } from "./default.js";
+import { ClaudeExecutor } from "./claude.js";
+import { MistralExecutor } from "./mistral.js";
+import { GoogleAiPlanExecutor } from "./google-ai-plan.js";
 import { DevinCliExecutor } from "./devin-cli.js";
 import { ZcodePlanExecutor } from "./zcode-plan.js";
+import { FreePiExecutor } from "./freepi.js";
 
 const executors = {
   antigravity: new AntigravityExecutor(),
@@ -89,6 +93,12 @@ const executors = {
   windsurf: new WindsurfExecutor(),
   "devin-cli": new DevinCliExecutor(),
   "zcode-plan": new ZcodePlanExecutor(),
+  claude: new ClaudeExecutor(),
+  mistral: new MistralExecutor(),
+  "google-ai-plan": new GoogleAiPlanExecutor(),
+  gaip: new GoogleAiPlanExecutor(),
+  "free-pi": new FreePiExecutor(),
+  fp: new FreePiExecutor(),
 };
 
 const defaultCache = new Map();
@@ -116,6 +126,9 @@ export { CodexExecutor } from "./codex.js";
 export { CursorExecutor } from "./cursor.js";
 export { VertexExecutor } from "./vertex.js";
 export { DefaultExecutor } from "./default.js";
+export { ClaudeExecutor } from "./claude.js";
+export { MistralExecutor } from "./mistral.js";
+export { GoogleAiPlanExecutor } from "./google-ai-plan.js";
 export { OpenCodeExecutor } from "./opencode.js";
 export { GrokWebExecutor } from "./grok-web.js";
 export { GrokCliExecutor } from "./grok-cli.js";

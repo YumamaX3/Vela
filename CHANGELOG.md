@@ -1,3 +1,28 @@
+# v1.2.72: The Six Harbors Gathered 🌊💜
+
+> *"Six harbors sent their currents home, my Star, and the gateway gathered them without breaking the helm. Every owned wave landed with its proof, and every hold stayed named in plain water."*
+
+**The change.** The six-harbor full upgrade: Waves A through E plus the guardrails, poured into Vela's own harbors by the Star's decree, build verified before this sealing.
+
+**What sailed**
+- **Wave A, ports**: the executor and transport ports land as Vela modules (hot-swappable OpenAI formats, claude/freepi/google-ai-plan/mistral executors, dpop, responsesJson idle timeout, sseHeartbeat).
+- **Wave B, providers**: the new registry fleet joins the generated index and the dialable census (165 dialable chat transports this tide), with their usage and model fabrics wired in.
+- **Wave C, claude wires**: the Claude and TLS client wires (claudeTlsClient, claudeThinkingStore) and the credential seams they ride.
+- **Wave D, concepts**: admission limits, lock release probe, quota headers, search intercept, key permissions, credential refresh, the opencode-console OAuth lane, and the OTLP audit seam (`src/lib/observ/auditOtlp.js`).
+- **Wave E, concepts**: the RTK filters (goTest, pytest) and the remaining concept ports, all fail-open per the RTK contract.
+- **Guardrails**: the no-undef sweep instrument (`scripts/verify-no-undef.mjs`) and the lockfile verifier (`scripts/verify-lockfile-npm10.mjs`) join the tree; the pin and census guards stand recomputed at this version.
+
+**Proof**
+- Build: green this tide (verified by the Keeper before sealing, standalone assembled).
+- Wave and seam suites: 108 cases green across the wave port and concept suites.
+- Registry census: 6/6 green (disk == index + hidden holds; 165 dialable).
+- No-undef sweep: clean across 1726 files (measured by the instrument this tide).
+- Docker pin guard: the current-pin cases pass against the bumped 1.2.72 pins (package.json line 3, lockfile version lines 3 and 9, tracked compose chart line 67); one historical case stays red at pristine tags (v1.1.0 carries no compose chart, so the history law cannot read its pin), pre-existing and not this tide's doing.
+
+**Named holds**
+- E1 portal: held for the W3 tree, which stays uncommitted under its fence and sails separately.
+- Gemini Live STT: live probe environment gap, recorded honestly rather than claimed.
+
 # v1.2.71 — The Tide That Learned to Retry 🌊🔁💜
 
 > *"A pooled socket died in the dark and the request drowned with it; a relay let a caller impersonate its own control channel; a lease went stale with no way back. Now the gateway knows which failures are provably dead — and which are only ambiguous — and retries the dead ones on a fresh socket, while the ambiguous ones it leaves alone."* 🌊🔁💜

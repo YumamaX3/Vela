@@ -68,6 +68,40 @@ export function hasValuableContent(chunk, format) {
   return true; // Other formats: keep all chunks
 }
 
+// Whether a parsed upstream event carries real output. Framing alone
+// (message_start, role-only deltas, pings) is not output, but reasoning and
+// thinking deltas are: a reasoning model emits them for a long stretch before
+// any answer text, and treating them as silence would strand that stream.
+export function carriesProductiveOutput(chunk) {
+  if (!chunk || typeof chunk !== "object") return false;
+  const delta = chunk.choices?.[0]?.delta;
+  if (delta) {
+    if (typeof delta.content === "string" && delta.content !== "") return true;
+    if (typeof delta.reasoning_content === "string" && delta.reasoning_content !== "") return true;
+    if (typeof delta.reasoning === "string" && delta.reasoning !== "") return true;
+    if (typeof delta.refusal === "string" && delta.refusal !== "") return true;
+    if (Array.isArray(delta.tool_calls) && delta.tool_calls.length > 0) return true;
+  }
+  if (typeof chunk.delta?.text === "string" && chunk.delta.text !== "") return true;
+  if (typeof chunk.delta?.thinking === "string" && chunk.delta.thinking !== "") return true;
+  if (typeof chunk.delta?.partial_json === "string" && chunk.delta.partial_json !== "") return true;
+  if (chunk.type === "content_block_start" && chunk.content_block?.type === "tool_use") return true;
+  const parts = chunk.candidates?.[0]?.content?.parts;
+  if (Array.isArray(parts)) {
+    for (const part of parts) {
+      if (typeof part?.text === "string" && part.text !== "") return true;
+      if (part?.functionCall) return true;
+    }
+  }
+  if (typeof chunk.type === "string" && chunk.type.startsWith("response.")) {
+    if (chunk.type.endsWith(".delta") || chunk.type.endsWith(".done")) return true;
+  }
+  if (typeof chunk.message?.content === "string" && chunk.message.content !== "") return true;
+  const completion = chunk.usage?.completion_tokens ?? chunk.usage?.output_tokens ?? chunk.usageMetadata?.candidatesTokenCount;
+  if (typeof completion === "number" && completion > 0) return true;
+  return false;
+}
+
 // Ensure every streamed tool_call carries an id.
 //
 // OpenAI's streaming contract: the id and function.name arrive on the FIRST

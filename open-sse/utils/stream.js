@@ -2,7 +2,7 @@ import { translateResponse, initState } from "../transformer/translator/index.js
 import { FORMATS } from "../transformer/translator/formats.js";
 import { trackPendingRequest, appendRequestLog } from "@/lib/usageDb.js";
 import { extractUsage, mergeUsage, hasValidUsage, estimateUsage, logUsage, addBufferToUsage, filterUsageForFormat, COLORS } from "./usageTracking.js";
-import { parseSSELine, hasValuableContent, fixInvalidId, formatSSE, ensureStreamToolCallIds, restoreStreamToolNames } from "./streamHelpers.js";
+import { parseSSELine, hasValuableContent, carriesProductiveOutput, fixInvalidId, formatSSE, ensureStreamToolCallIds, restoreStreamToolNames } from "./streamHelpers.js";
 import { getOpenAIResponsesEventName, isOpenAIResponsesTerminalEvent, formatIncompleteOpenAIResponsesStreamFailure } from "./responsesStreamHelpers.js";
 import { dbg, isDebugEnabled } from "./debugLog.js";
 
@@ -50,7 +50,8 @@ export function createSSEStream(options = {}) {
     connectionId = null,
     body = null,
     onStreamComplete = null,
-    apiKey = null
+    apiKey = null,
+    onFirstProductive = null
   } = options;
 
   let buffer = "";
@@ -72,6 +73,14 @@ export function createSSEStream(options = {}) {
   let totalContentLength = 0;
   let accumulatedContent = "";
   let accumulatedThinking = "";
+  // A latch beside ttftAt, not a replacement: ttftAt still stamps the first
+  // chunk for latency reports, while this records whether real output arrived.
+  let firstProductiveSignalled = false;
+  const signalFirstProductive = () => {
+    if (firstProductiveSignalled) return;
+    firstProductiveSignalled = true;
+    try { onFirstProductive?.(); } catch { /* a gate callback must never break the stream */ }
+  };
   let ttftAt = null;
   let sseLineCount = 0;
   let sseEmittedCount = 0;
@@ -199,6 +208,7 @@ export function createSSEStream(options = {}) {
               if (!hasValuableContent(parsed, FORMATS.OPENAI)) {
                 continue;
               }
+              if (carriesProductiveOutput(parsed)) signalFirstProductive();
 
               const delta = parsed.choices?.[0]?.delta;
               const content = delta?.content;
@@ -259,6 +269,7 @@ export function createSSEStream(options = {}) {
 
         const parsed = parseSSELine(trimmed, targetFormat);
         if (!parsed) continue;
+        if (carriesProductiveOutput(parsed)) signalFirstProductive();
 
         // Responses API same-format passthrough: preserve event framing + track terminal state
         const isOpenAIResponsesStream = targetFormat === FORMATS.OPENAI_RESPONSES;
@@ -526,8 +537,7 @@ export function createSSEStream(options = {}) {
     }
   });
 }
-
-export function createSSETransformStreamWithLogger(targetFormat, sourceFormat, provider = null, reqLogger = null, toolNameMap = null, model = null, connectionId = null, body = null, onStreamComplete = null, apiKey = null, customToolNames = null) {
+export function createSSETransformStreamWithLogger(targetFormat, sourceFormat, provider = null, reqLogger = null, toolNameMap = null, model = null, connectionId = null, body = null, onStreamComplete = null, apiKey = null, customToolNames = null, onFirstProductive = null) {
   return createSSEStream({
     mode: STREAM_MODE.TRANSLATE,
     targetFormat,
@@ -540,20 +550,22 @@ export function createSSETransformStreamWithLogger(targetFormat, sourceFormat, p
     connectionId,
     body,
     onStreamComplete,
-    apiKey
+    apiKey,
+    onFirstProductive
   });
 }
 
-export function createPassthroughStreamWithLogger(provider = null, reqLogger = null, model = null, connectionId = null, body = null, onStreamComplete = null, apiKey = null, toolNameMap = null) {
+export function createPassthroughStreamWithLogger(provider = null, reqLogger = null, model = null, connectionId = null, body = null, onStreamComplete = null, apiKey = null, toolNameMap = null, onFirstProductive = null) {
   return createSSEStream({
     mode: STREAM_MODE.PASSTHROUGH,
     provider,
     reqLogger,
-    toolNameMap,
     model,
     connectionId,
     body,
     onStreamComplete,
-    apiKey
+    apiKey,
+    toolNameMap,
+    onFirstProductive
   });
 }

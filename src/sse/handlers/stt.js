@@ -56,10 +56,16 @@ async function handleSttBody(request, ctx) {
 
   const { provider, model } = modelInfo;
   log.info("ROUTING", `${provider}/${model}`);
+  // A model row may declare its own transport (for example gemini-live); the
+  // provider sttConfig format follows the row when it does.
+  const modelRow = (AI_PROVIDERS[provider]?.models || []).find((m) => m.id === model);
+  const sttConfig = modelRow?.transport === "gemini-live"
+    ? { ...(AI_PROVIDERS[provider]?.sttConfig || {}), format: "gemini-live" }
+    : AI_PROVIDERS[provider]?.sttConfig;
 
   // noAuth providers
   if (!CREDENTIALED_PROVIDERS.has(provider)) {
-    const result = await handleSttCore({ provider, model, formData, sttConfig: AI_PROVIDERS[provider]?.sttConfig });
+    const result = await handleSttCore({ provider, model, formData, sttConfig });
     if (result.success) return result.response;
     return errorResponse(result.status || HTTP_STATUS.BAD_GATEWAY, result.error || "STT failed");
   }
@@ -84,7 +90,7 @@ async function handleSttBody(request, ctx) {
 
     log.info("AUTH", `\x1b[32mmoored at ${credentials.connectionName} (${provider})\x1b[0m`);
 
-    const result = await handleSttCore({ provider, model, formData, credentials, sttConfig: AI_PROVIDERS[provider]?.sttConfig });
+    const result = await handleSttCore({ provider, model, formData, credentials, sttConfig });
 
     if (result.success) return result.response;
 

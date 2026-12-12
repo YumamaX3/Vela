@@ -20,6 +20,8 @@ import { resolveKimchiModels } from "open-sse/services/kimchiModels.js";
 import { resolveQoderModels } from "open-sse/services/qoderModels.js";
 import { resolveCopilotModels } from "open-sse/services/copilotModels.js";
 import { resolveClinepassModels } from "open-sse/services/clinepassModels.js";
+import { resolveMiniMaxModels } from "open-sse/services/minimaxModels.js";
+import { resolveCommandCodeModels } from "open-sse/services/commandcodeModels.js";
 import { resolveGrokCliModels } from "open-sse/services/grokCliModels.js";
 import { resolveCursorModels } from "open-sse/services/cursorModels.js";
 import { resolveZedModels } from "open-sse/shared/zedAuth.js";
@@ -294,6 +296,14 @@ const LIVE_MODEL_RESOLVERS = {
         });
       },
     });
+    return result?.models?.length ? { models: result.models } : null;
+  },
+  minimax: async (conn) => {
+    const result = await resolveMiniMaxModels(conn);
+    return result?.models?.length ? { models: result.models } : null;
+  },
+  commandcode: async () => {
+    const result = await resolveCommandCodeModels();
     return result?.models?.length ? { models: result.models } : null;
   },
   clinepass: async (conn) => {

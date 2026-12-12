@@ -1,0 +1,30 @@
+export default {
+  id: "atmorouter",
+  alias: "atmo",
+  uiAlias: "atmo",
+  display: {
+    name: "AtmoRouter",
+    icon: "router",
+    color: "#00C896",
+    textIcon: "AT",
+    website: "https://atmorouter.dev",
+    notice: { apiKeyUrl: "https://atmorouter.dev/dashboard" },
+  },
+  category: "apikey",
+  authType: "apikey",
+  authModes: ["apikey"],
+  transport: {
+    baseUrl: "https://atmorouter.dev/v1/chat/completions",
+  },
+  serviceKinds: ["llm"],
+  models: [
+    { id: "cc/claude-sonnet-4-6", name: "cc/claude-sonnet-4-6" },
+    { id: "cc/claude-opus-4-7", name: "cc/claude-opus-4-7" },
+    { id: "cx/gpt-5.6-sol", name: "cx/gpt-5.6-sol" },
+    { id: "cb/gemini-3.1-pro", name: "cb/gemini-3.1-pro" },
+    { id: "cbcn/glm-5.3", name: "cbcn/glm-5.3" },
+    { id: "ali/kimi-k2.7-code", name: "ali/kimi-k2.7-code" },
+    { id: "ali/qwen3.8-max", name: "ali/qwen3.8-max" },
+    { id: "ali/deepseek-v4.1-flash", name: "ali/deepseek-v4.1-flash" },
+  ],
+};

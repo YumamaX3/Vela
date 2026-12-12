@@ -17,6 +17,7 @@ import { budgetStage } from "./budgetGate.js";
 import { applyPlanDefaults } from "./planDefaults.js";
 import { resolveProviderId, AI_PROVIDERS } from "@/shared/constants/providers.js";
 import { recordSecurityEvent } from "@/lib/security/securityEvents.js";
+import { quotaHeadersForKey } from "open-sse/services/quotaHeaders.js";
 
 export const GATE_CODES = {
   INVALID_KEY: "invalid_api_key",
@@ -773,7 +774,16 @@ export async function authorizeApiRequest(
   if (!rateVerdict.ok) return denied(rateVerdict, key);
 
   touchLastUsed(key.keyId);
-  return { ok: true, key, release: rateVerdict.release };
+  let quotaHeaders = {};
+  try {
+    const armed = (key.tokenBudgetDaily != null && Number(key.tokenBudgetDaily) > 0)
+      || (key.spendCapDailyCents != null && Number(key.spendCapDailyCents) > 0);
+    if (armed) {
+      const usage = await sumKeyUsage(key.keyId, windowStartDateKey(BUDGET_SCOPES.includes(key.budgetScope) ? key.budgetScope : "daily"));
+      quotaHeaders = quotaHeadersForKey(key, usage);
+    }
+  } catch { quotaHeaders = {}; }
+  return { ok: true, key, release: rateVerdict.release, headers: quotaHeaders };
 }
 
 /**

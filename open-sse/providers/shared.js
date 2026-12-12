@@ -107,6 +107,18 @@ export const ANTIGRAVITY_OAUTH_CLIENT = {
   clientSecret: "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"
 };
 
+// OpenCode Console device sign-in public client (shared by opencode-go and opencode-zen).
+export const OPENCODE_CONSOLE_OAUTH = {
+  clientId: "opencode-cli",
+  server: "https://opencode.ai/console",
+  deviceCodeUrl: "https://opencode.ai/console/auth/device/code",
+  tokenUrl: "https://opencode.ai/console/auth/device/token",
+  refreshUrl: "https://opencode.ai/console/auth/device/token",
+  refresh: { encoding: "json" },
+  refreshLeadMs: 5 * 60 * 1000,
+  userAgent: "opencode/1.18.31"
+};
+
 // Gemini (Google) OAuth client credentials (public CLI client — shared by gemini, gemini-cli, src/lib/oauth)
 export const GOOGLE_OAUTH_CLIENT = {
   clientId: "681255809395-oo8ft2oprdrnp9e3aqf6av3hmdib135j.apps.googleusercontent.com",

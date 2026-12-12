@@ -8,7 +8,7 @@ import { buildChunk } from "../concerns/chunk.js";
 import { buildUsage } from "../concerns/usage.js";
 import { fallbackToolCallId } from "../concerns/toolCall.js";
 import { reasoningDelta, extractReasoningText } from "../concerns/reasoning.js";
-import { ROLE, OPENAI_BLOCK, RESPONSES_ITEM, OPENAI_FINISH, MODEL_FALLBACK } from "../schema/index.js";
+import { ROLE, OPENAI_BLOCK, RESPONSES_ITEM, OPENAI_FINISH, MODEL_FALLBACK, RESPONSES_INCOMPLETE_REASON } from "../schema/index.js";
 
 /**
  * Translate OpenAI chunk to Responses API events
@@ -538,7 +538,36 @@ export function openaiResponsesToOpenAIResponse(chunk, state) {
     return null;
   }
 
-  // Response completed
+  // Response incomplete: map the reason onto an honest finish_reason. The
+  // default is length, never a fabricated stop.
+  if (eventType === "response.incomplete") {
+    const responseUsage = data.response?.usage;
+    if (responseUsage && typeof responseUsage === "object") {
+      const inputTokens = responseUsage.input_tokens || responseUsage.prompt_tokens || 0;
+      const outputTokens = responseUsage.output_tokens || responseUsage.completion_tokens || 0;
+      const cacheReadTokens = responseUsage.input_tokens_details?.cached_tokens || responseUsage.cache_read_input_tokens || 0;
+      state.usage = buildUsage({ promptTokens: inputTokens, completionTokens: outputTokens, totalTokens: inputTokens + outputTokens, cachedTokens: cacheReadTokens });
+    }
+    if (!state.finishReasonSent) {
+      const reason = data.response?.incomplete_details?.reason;
+      let finishReason = OPENAI_FINISH.LENGTH;
+      if (reason === RESPONSES_INCOMPLETE_REASON.CONTENT_FILTER) finishReason = OPENAI_FINISH.CONTENT_FILTER;
+      else if (reason === RESPONSES_INCOMPLETE_REASON.TOOL_CALL_ARGUMENTS) finishReason = OPENAI_FINISH.TOOL_CALLS;
+      state.finishReasonSent = true;
+      state.finishReason = finishReason;
+      const finalChunk = buildChunk(
+        { id: state.chatId, created: state.created, model: state.model || MODEL_FALLBACK },
+        {},
+        finishReason
+      );
+      if (state.usage && typeof state.usage === "object") {
+        finalChunk.usage = state.usage;
+      }
+      return finalChunk;
+    }
+    return null;
+  }
+
   if (eventType === "response.completed" || eventType === "response.done") {
     // Extract usage from response.completed event
     const responseUsage = data.response?.usage;

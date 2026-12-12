@@ -422,6 +422,37 @@ function buildGlmSearchRequest(config, params) {
   };
 }
 
+// ── Wave E named seams: Desearch (9router JS), Keenable (Go query-only), SpecStream (Go GET params) ──
+// Desearch: GET ?query= with raw Authorization token; offset rides as start.
+function buildDesearchRequest(config, params) {
+  const url = new URL(resolveBaseUrl(config, params));
+  url.searchParams.set("query", params.query);
+  if (params.offset != null) {
+    if (!Number.isInteger(params.offset) || params.offset < 0 || params.offset > 100) {
+      throw new Error("Desearch search offset must be an integer between 0 and 100");
+    }
+    url.searchParams.set("start", String(params.offset));
+  }
+  return { url: url.toString(), init: { method: "GET", headers: { Accept: "application/json", Authorization: params.token || "" } } };
+}
+
+// Keenable rejects unknown params, so only the query is forwarded.
+function buildKeenableRequest(config, params) {
+  const headers = { "Content-Type": "application/json", Accept: "application/json" };
+  if (params.token) headers["x-api-key"] = params.token;
+  return { url: resolveBaseUrl(config, params), init: { method: "POST", headers, body: JSON.stringify({ query: params.query }) } };
+}
+
+// SpecStream reads a GET query string (q, num capped at 20, optional speed); country and language are not forwarded.
+function buildSpecstreamRequest(config, params) {
+  const qp = new URLSearchParams({ q: params.query, num: String(Math.min(Math.max(params.maxResults || 5, 1), 20)) });
+  const speed = getProviderSetting(params, "speed");
+  if (speed) qp.set("speed", speed);
+  const headers = { Accept: "application/json" };
+  if (params.token) headers.Authorization = `Bearer ${params.token}`;
+  return { url: `${resolveBaseUrl(config, params)}?${qp}`, init: { method: "GET", headers } };
+}
+
 // ── Dispatcher ──────────────────────────────────────────────────────────
 
 const BUILDERS = {
@@ -438,6 +469,9 @@ const BUILDERS = {
   "xquik": buildXquikRequest,
   "ollama-search": buildOllamaSearchRequest,
   "glm": buildGlmSearchRequest,
+  "desearch": buildDesearchRequest,
+  "keenable": buildKeenableRequest,
+  "specstream": buildSpecstreamRequest,
 };
 
 /**

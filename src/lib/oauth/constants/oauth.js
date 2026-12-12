@@ -2,7 +2,9 @@
  * OAuth Configuration Constants — static data lives in registry, re-exported here for consumers.
  */
 import { platform, arch } from "os";
-import { ANTIGRAVITY_OAUTH_CLIENT, GOOGLE_OAUTH_CLIENT } from "open-sse/providers/shared.js";
+import { ANTIGRAVITY_OAUTH_CLIENT, GOOGLE_OAUTH_CLIENT, OPENCODE_CONSOLE_OAUTH } from "open-sse/providers/shared.js";
+
+export const OPENCODE_CONSOLE_CONFIG = { ...OPENCODE_CONSOLE_OAUTH };
 import { PROVIDER_OAUTH, PROVIDERS as REGISTRY_PROVIDERS } from "open-sse/providers/index.js";
 
 /**

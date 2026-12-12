@@ -180,7 +180,7 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
         // connections — spanning both the category:"free" map and the hybrid
         // freeTier noAuth lane (OpenCode Zen: keyless until a key is added).
         const noAuthProviders = [...Object.values(FREE_PROVIDERS), ...Object.values(FREE_TIER_PROVIDERS)]
-          .filter((p) => p.noAuth && !seen.has(p.id) && isLLMProvider(p.id))
+          .filter((p) => p.noAuth && !p.hidden && !seen.has(p.id) && isLLMProvider(p.id))
           .map((p) => ({ provider: p.id, name: p.name }));
         setProviders([...unique, ...noAuthProviders]);
       })

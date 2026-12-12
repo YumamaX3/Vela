@@ -3,6 +3,7 @@
  * Converts Responses API SSE stream to single JSON response
  * Used when client requests non-streaming but provider forces streaming (e.g., Codex)
  */
+import { readResponsesJsonChunk } from "../utils/responsesJsonIdleTimeout.js";
 
 /**
  * Process a single SSE message and update state accordingly.
@@ -34,6 +35,14 @@ function processSSEMessage(msg, state) {
       state.usage.output_tokens = parsed.response.usage.output_tokens || 0;
       state.usage.total_tokens = parsed.response.usage.total_tokens || 0;
     }
+  } else if (eventType === "response.incomplete") {
+    state.status = "incomplete";
+    state.incompleteDetails = parsed.response?.incomplete_details || null;
+    if (parsed.response?.usage) {
+      state.usage.input_tokens = parsed.response.usage.input_tokens || 0;
+      state.usage.output_tokens = parsed.response.usage.output_tokens || 0;
+      state.usage.total_tokens = parsed.response.usage.total_tokens || 0;
+    }
   } else if (eventType === "response.failed") {
     state.status = "failed";
   }
@@ -59,13 +68,14 @@ export async function convertResponsesStreamToJson(stream) {
     responseId: "",
     created: Math.floor(Date.now() / 1000),
     status: "in_progress",
+    incompleteDetails: null,
     usage: { ...EMPTY_RESPONSE },
     items: new Map()
   };
 
   try {
     while (true) {
-      const { done, value } = await reader.read();
+      const { done, value } = await readResponsesJsonChunk(reader);
       if (done) break;
 
       buffer += decoder.decode(value, { stream: true });
@@ -92,7 +102,7 @@ export async function convertResponsesStreamToJson(stream) {
     output.push(state.items.get(i) || { type: "message", content: [], role: "assistant" });
   }
 
-  return {
+  const result = {
     id: state.responseId || `resp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     object: "response",
     created_at: state.created,
@@ -100,4 +110,8 @@ export async function convertResponsesStreamToJson(stream) {
     output,
     usage: state.usage
   };
+  if (state.status === "incomplete" && state.incompleteDetails) {
+    result.incomplete_details = state.incompleteDetails;
+  }
+  return result;
 }

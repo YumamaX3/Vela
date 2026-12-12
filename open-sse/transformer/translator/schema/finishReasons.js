@@ -27,6 +27,8 @@ export const RESPONSES_STATUS = {
 export const RESPONSES_INCOMPLETE_REASON = {
   MAX_OUTPUT_TOKENS: "max_output_tokens",
   CONTENT_FILTER: "content_filter",
+  // A tool call cut mid-arguments has no upstream Responses name, so this one is named here.
+  TOOL_CALL_ARGUMENTS: "tool_call_arguments_incomplete",
 };
 
 // Gemini finishReason values.

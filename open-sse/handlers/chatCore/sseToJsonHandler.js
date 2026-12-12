@@ -1,4 +1,5 @@
 import { convertResponsesStreamToJson } from "../../transformer/streamToJsonConverter.js";
+import { ResponsesJsonIdleTimeoutError } from "../../utils/responsesJsonIdleTimeout.js";
 import { createErrorResult } from "../../utils/error.js";
 import { HTTP_STATUS } from "../../config/runtimeConfig.js";
 import { FORMATS } from "../../transformer/translator/formats.js";
@@ -287,6 +288,9 @@ export async function handleForcedSSEToJson({ providerResponse, sourceFormat, ta
       return { success: true, response: new Response(JSON.stringify(finalResp), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } }) };
     } catch (err) {
       keeperLog.error("STREAM", "Responses API SSE→JSON failed:", (err?.message ?? err));
+      if (err instanceof ResponsesJsonIdleTimeoutError) {
+        return createErrorResult(HTTP_STATUS.GATEWAY_TIMEOUT, "Upstream Responses stream stalled while preparing JSON");
+      }
       return createErrorResult(HTTP_STATUS.BAD_GATEWAY, "Failed to convert streaming response to JSON");
     }
   }

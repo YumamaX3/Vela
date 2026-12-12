@@ -2,7 +2,7 @@
 import "open-sse/index.js";
 
 import { generatePKCE } from "../utils/pkce.js";
-import { extractCodexAccountInfo, fetchKiroProfileArn } from "../providerHelpers.js";
+import { extractCodexAccountInfo, fetchKiroProfileArn, extractEmailFromAccessToken, extractDisplayNameFromAccessToken } from "../providerHelpers.js";
 
 import claude from "./claude.js";
 import codex from "./codex.js";
@@ -37,6 +37,7 @@ import trae from "./trae.js";
 import windsurf from "./windsurf.js";
 import zed from "./zed.js";
 import freebuff from "./freebuff.js";
+import opencodeConsole from "./opencode-console.js";
 import * as log from "@/sse/utils/logger.js";
 
 // Provider configurations
@@ -74,6 +75,8 @@ const PROVIDERS = {
   windsurf,
   zed,
   freebuff,
+  "opencode-go": opencodeConsole,
+  "opencode-zen": opencodeConsole,
 };
 
 export { PROVIDERS };
@@ -157,7 +160,13 @@ export async function exchangeTokens(providerName, code, redirectUri, codeVerifi
 
   let extra = null;
   if (provider.postExchange) {
-    extra = await provider.postExchange(tokens);
+    try {
+      extra = await provider.postExchange(tokens);
+    } catch (err) {
+      // The grant succeeded but the post-login exchange failed. The code is
+      // one-shot, so the caller surfaces this as a fatal failure.
+      throw Object.assign(new Error(err?.message || "exchange_failed"), { fatal: true, exchangeFailed: true });
+    }
   }
 
   return provider.mapTokens(tokens, extra);
@@ -195,7 +204,15 @@ export async function pollForToken(providerName, deviceCode, codeVerifier, extra
       // Call postExchange to get additional data (copilotToken, userInfo, etc.)
       let extra = null;
       if (provider.postExchange) {
-        extra = await provider.postExchange(result.data);
+        try {
+          extra = await provider.postExchange(result.data);
+        } catch (err) {
+          // The grant succeeded but the post-login exchange failed (e.g. Muse
+          // key mint). The device code is one-shot, so re-polling can never
+          // recover. Surface as fatal so the client stops and shows the error.
+          console.warn(`[oauth] ${providerName} postExchange failed:`, err?.message || err);
+          return { success: false, error: "exchange_failed", errorDescription: err.message, fatal: true };
+        }
       }
       const tokens = provider.mapTokens(result.data, extra);
       // Kiro IDC/Builder-ID tokens lack profileArn; resolve it to avoid 403
@@ -230,6 +247,38 @@ export async function pollForToken(providerName, deviceCode, codeVerifier, extra
 
 // Run-once guard across the process lifetime
 let codexBackfillDone = false;
+let codebuddyIntlBackfillDone = false;
+
+// Run-once healer for codebuddy-intl rows created before mapTokens surfaced identity.
+export async function backfillCodeBuddyIntlIdentity() {
+  if (codebuddyIntlBackfillDone) return;
+  codebuddyIntlBackfillDone = true;
+  try {
+    const { getProviderConnections, updateProviderConnection } = await import("@/lib/localDb");
+    const connections = await getProviderConnections();
+    const targets = connections.filter((c) => {
+      if (c.provider !== "codebuddy-intl" || c.authType !== "oauth" || !c.accessToken) return false;
+      const genericName = typeof c.name === "string" && /^Account \d+$/.test(c.name.trim());
+      return !c.email || !c.displayName || genericName;
+    });
+    for (const conn of targets) {
+      const patch = {};
+      const email = conn.email || extractEmailFromAccessToken(conn.accessToken);
+      const displayName = conn.displayName || extractDisplayNameFromAccessToken(conn.accessToken);
+      if (!conn.email && email) patch.email = email;
+      if (!conn.displayName && displayName) patch.displayName = displayName;
+      if (/^Account \d+$/.test((conn.name || "").trim()) && (email || displayName)) {
+        patch.name = email || displayName;
+      }
+      if (Object.keys(patch).length) {
+        await updateProviderConnection(conn.id, patch);
+      }
+    }
+  } catch (err) {
+    codebuddyIntlBackfillDone = false;
+    log.info("OAUTH", "backfillCodeBuddyIntlIdentity failed:", err?.message || err);
+  }
+}
 
 // Backfill email + chatgpt account info for existing codex OAuth connections missing them
 export async function backfillCodexEmails() {

@@ -13,6 +13,7 @@ import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { recordOutcome } from "@/lib/network/proxyFleet.js";
 import { pickPool } from "@/lib/network/pipeline/selection.js";
 import { formatRetryAfter, checkFallbackError, isModelLockActive, buildModelLockUpdate, getEarliestModelLockUntil } from "open-sse/services/accountFallback.js";
+import { isFirmAuthLock, probeAndReleaseLock, buildLockReleaseUpdate } from "open-sse/services/lockReleaseProbe.js";
 import { MAX_RATE_LIMIT_COOLDOWN_MS } from "open-sse/config/errorConfig.js";
 import { FREEBUFF_MODEL_LOCK_MS, FREEBUFF_COOLDOWNS, FREEBUFF_MAX_COOLDOWN_MS } from "open-sse/config/freebuff.js";
 import { resolveProviderId, FREE_PROVIDERS, FREE_TIER_PROVIDERS } from "@/shared/constants/providers.js";
@@ -733,6 +734,23 @@ export async function clearAccountError(connectionId, currentConnection, model =
   if (Object.keys(clearObj).length === 0) return;
 
   await updateProviderConnection(connectionId, clearObj);
+}
+
+// Clear 429 locks after a dashboard reset grant succeeds. Firm auth locks (401/403) stay.
+export async function releaseLocksAfterResetGrant(connectionId, connection) {
+  if (!connectionId || connectionId === "noauth" || isFirmAuthLock(connection)) return false;
+  const update = buildLockReleaseUpdate(connection || {});
+  await updateProviderConnection(connectionId, update);
+  return true;
+}
+
+// Probe one locked connection with a fresh usage read. fetchUsage is injected by the caller.
+export async function probeLockedConnection(connection, fetchUsage) {
+  const result = await probeAndReleaseLock(connection, {
+    fetchUsage,
+    clearLocks: async (connectionId, conn) => releaseLocksAfterResetGrant(connectionId, conn),
+  });
+  return result;
 }
 
 /**

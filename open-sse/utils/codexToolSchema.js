@@ -34,6 +34,27 @@ export function hasUnicodePropertyEscape(pattern) {
   return UNICODE_PROPERTY_ESCAPE.test(pattern);
 }
 
+// A lookahead or lookbehind outside a character class is also rejected by
+// Codex. The scan skips escaped characters and class interiors, so a literal
+// "(?=" inside a class does not trigger a strip.
+function hasLookaround(pattern) {
+  if (typeof pattern !== "string") return false;
+  let inCharacterClass = false;
+  for (let i = 0; i < pattern.length; i++) {
+    const char = pattern[i];
+    if (char === "\\") {
+      i++;
+    } else if (inCharacterClass) {
+      if (char === "]") inCharacterClass = false;
+    } else if (char === "[") {
+      inCharacterClass = true;
+    } else if (char === "(" && /^\(\?<?[=!]/.test(pattern.slice(i, i + 4))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // Copy-on-write walk: returns the original reference when nothing changed, so
 // untouched schemas keep object identity and callers can cheaply detect a no-op.
 // `properties` is special-cased because its keys are arbitrary property *names*
@@ -54,21 +75,25 @@ function stripNode(node, stats) {
   let changed = false;
   const next = {};
   for (const [key, value] of Object.entries(node)) {
-    if (key === "pattern" && hasUnicodePropertyEscape(value)) {
+    if ((key === "pattern" && (hasUnicodePropertyEscape(value) || hasLookaround(value))) || key === "uniqueItems") {
       stats.removed++;
       changed = true;
       continue;
     }
-    if (key === "properties" && value && typeof value === "object" && !Array.isArray(value)) {
-      let propsChanged = false;
-      const props = {};
-      for (const [propName, propSchema] of Object.entries(value)) {
-        const cleaned = stripNode(propSchema, stats);
-        if (cleaned !== propSchema) propsChanged = true;
-        props[propName] = cleaned;
+    if ((key === "properties" || key === "$defs" || key === "definitions") && value && typeof value === "object" && !Array.isArray(value)) {
+      let mapChanged = false;
+      const mapped = {};
+      for (const [entryKey, entrySchema] of Object.entries(value)) {
+        const cleaned = stripNode(entrySchema, stats);
+        if (cleaned !== entrySchema) mapChanged = true;
+        mapped[entryKey] = cleaned;
       }
-      if (propsChanged) changed = true;
-      next[key] = propsChanged ? props : value;
+      if (mapChanged) changed = true;
+      next[key] = mapChanged ? mapped : value;
+      continue;
+    }
+    if (key === "default" || key === "enum") {
+      next[key] = value;
       continue;
     }
     const cleaned = stripNode(value, stats);
