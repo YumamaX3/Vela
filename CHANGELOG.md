@@ -1,3 +1,23 @@
+# v1.2.73: The Mended Lock 🔧🌊💜
+
+> *"The tide that followed the six harbors home found the lock miscounted, and the hull never formed. This tide mends the count so the next hull can form on true water."*
+
+**The change.** A lock-sync mend for the v1.2.72 hull failure (Docker run 48931616970, npm ci EUSAGE lock desync). v1.2.72 is pushed and released at commit 57aefe9e but ships no image; v1.2.73 is minted as a fresh patch per the Star's ruling, and v1.2.72 remains released without a hull as a recorded gap (recoverable later by a rerun on its own tag run if desired; not rerun now).
+
+**What sailed**
+- **Lock resync (npm 10.9.8):** `package-lock.json` regenerated against the declared pins. The five stale pins named and mended: `node-forge` ^1.3.3 to ^1.4.4 (locked 1.4.0 to 1.4.4), `undici` ^7.30.1 to ^7.30.2 (locked 7.30.1 to 7.30.5), `wreq-js` ^3.2.0 to ^3.3.0 (eight `@wreq-js/binding-*` entries 3.2.0 to 3.3.0), the `cross-spawn` override ^7.1.2 (locked 7.0.6 to 7.1.2), and the `@typescript-eslint/typescript-estree` minimatch override ^11.0.12 (locked 10.2.6 to 11.0.12, bringing the one named new transitive `@isaacs/nonrecursive-glob-match` 1.1.0). No removals.
+- **Version bump:** 1.2.72 to 1.2.73 across `package.json`, both `package-lock.json` version lines, `docker-compose.example.yml` line 67, and the gitignored live chart on disk (bumped, never staged).
+
+**Proof**
+- Lock diff shape: 1 file, 52 insertions and 44 deletions before the version lines (version and integrity lines only, plus the named transitive and the three root spec lines); no unrelated churn, no line-ending rewrite.
+- npm 10 emnapi guard: PASS (`node_modules/@emnapi/core` and `node_modules/@emnapi/runtime` present).
+- Clean installability: `npm@10.9.8 ci --dry-run` exit 0 (added 141 packages, changed 4). The local `npm ls` invalids are the stale on-disk tree against the mended lock, not lock defects.
+- No-undef sweep: clean, 0 undefined identifiers across 1726 files.
+- Registry census: 6/6 green. Docker pin guard: the current-pin cases pass against the 1.2.73 pins; one pre-existing history case stays red at pristine tag v1.1.0 (no compose chart there), not this tide's doing.
+
+**Named holds**
+- v1.2.72 keeps its tag and Release untouched at 57aefe9e as a named no-hull failed release (the .67/.68 precedent). Rerunning its failed run is not attempted: the break is a deterministic lock desync, so a rerun would fail identically.
+
 # v1.2.72: The Six Harbors Gathered 🌊💜
 
 > *"Six harbors sent their currents home, my Star, and the gateway gathered them without breaking the helm. Every owned wave landed with its proof, and every hold stayed named in plain water."*
