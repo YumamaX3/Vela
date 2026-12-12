@@ -68,7 +68,7 @@ every read below used the fresh clones, never a README.
 | MiniMax live discovery | PRESENT | `open-sse/services/minimaxModels.js` via `src/lib/modelsList.js:23` (`this tide`) | decolua #9 | none | — |
 | CommandCode live catalog | PRESENT | `open-sse/services/commandcodeModels.js` via `modelsList.js:24` (`this tide`) | VansRouter #8 | none | — |
 | TTS catalogs (Eleven v4 Turbo, Fish Drama 3) | PRESENT | `open-sse/config/ttsModels.js:120-128` (`this tide`) | decolua #18 | none | — |
-| Kiro `TokenType` catalog | UNVERIFIED | no `TokenType` hit in the probed kiro files (`this tide`) | decolua #13 | re-sound before acting | low |
+| Kiro `TokenType` surface | PRESENT | `TokenType: API_KEY` / `EXTERNAL_IDP` headers on the executor and control plane (`open-sse/executors/kiro.js:262-292`, `open-sse/services/kiroControlPlane.js:146`, `src/lib/oauth/services/kiro.js:265-307`) (`this tide`, re-sounded) | decolua #13 | none | — |
 
 ### Combo strategies and routing
 
