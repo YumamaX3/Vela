@@ -177,7 +177,7 @@ vela/
 │   ├── mitm/                 # The MITM proxy child process
 │   └── instrumentation.js    # Server init — outbound proxy, deferred startup, breaker binding
 ├── skills/                   # Drop-in agent skills (one folder per capability)
-├── tests/                    # 568 test files — 545 .test.js + 22 .test.jsx + 1 .test.cjs
+├── tests/                    # 569 test files — 546 .test.js + 22 .test.jsx + 1 .test.cjs
 ├── scripts/                  # Migration, changelog sync, i18n seed, icon subset, registry index
 └── .github/workflows/        # docker-publish, cache-warm, gitbook-pages
 ```
@@ -253,7 +253,7 @@ find tests -name '*.test.js' | wc -l                                   # 460
 find tests -name '*.test.jsx' | wc -l                                  # 19
 find tests -name '*.test.cjs' | wc -l                                  # 1 — custom-server-h2c
 # The total — OR the three above; `-name '*.test.js*'` matches snapshots too and over-counts
-find tests -name '*.test.js' -o -name '*.test.jsx' -o -name '*.test.cjs' | wc -l   # 568
+find tests -name '*.test.js' -o -name '*.test.jsx' -o -name '*.test.cjs' | wc -l   # 569
 ```
 
 > ⚠️ **The Count Discipline exists because a doc once claimed a number that

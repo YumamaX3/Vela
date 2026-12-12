@@ -103,8 +103,22 @@ const themeScript = `(function(){
       }
     }
     var systemDark = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    var isDark = theme === "dark" || (theme === "system" && systemDark);
+    // The register's scheme map, mirrored here because this runs before any
+    // module loads. tests/unit/shorekeeper-themes.test.js pins this literal to
+    // the register, so the mirror cannot drift silently.
+    var SCHEME = {"abyssal-harbor":"dark","moonlit-tide":"dark","astral-bloom":"dark","black-shores":"dark","high-contrast":"dark","dawnlit-shore":"light","light-mist":"light"};
+    var resolve = function (id) {
+      if (id === "dark") return true;
+      if (id === "light") return false;
+      if (id === "system" || !id) return systemDark;
+      var scheme = SCHEME[id];
+      return scheme ? scheme === "dark" : systemDark;
+    };
+    var isDark = resolve(theme);
     root.classList.toggle("dark", isDark);
+    if (theme && theme !== "system" && theme !== "dark" && theme !== "light") {
+      root.setAttribute("data-theme", theme);
+    }
   } catch (e) { /* a broken theme must never break the page */ }
 })();`;
 

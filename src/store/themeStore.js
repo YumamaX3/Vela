@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { THEME_CONFIG } from "@/shared/constants/config";
+import { isDarkThemeId } from "@/shared/constants/themes";
 
 const useThemeStore = create(
   persist(
@@ -39,16 +40,12 @@ const useThemeStore = create(
 );
 
 // Resolve whether a theme SETTING means dark right now. One source of truth:
-// `applyTheme` paints from it, `toggleTheme` flips from it, and the `useTheme`
-// hook derives its `isDark` the same way. A store that disagrees with its own
-// hook is how the first click on `system` under a dark OS became a no-op — the
-// class stayed dark while the button's label promised light.
-function resolveIsDark(theme) {
-  if (typeof window === "undefined") return theme === "dark";
-  if (theme === "system") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches;
-  }
-  return theme === "dark";
+// the register (`isDarkThemeId`) decides by scheme, `system` asks the OS, and
+// the `useTheme` hook derives its `isDark` the same way. The legacy `dark`/
+// `light` ids still resolve, so a stored value from before the register works.
+export function resolveIsDark(theme) {
+  const system = typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  return isDarkThemeId(theme, system);
 }
 
 // Apply theme to document
@@ -61,6 +58,13 @@ function applyTheme(theme) {
     root.classList.add("dark");
   } else {
     root.classList.remove("dark");
+  }
+  // The named theme rides as an attribute; `system` and the legacy ids set none,
+  // so they inherit the scheme block untouched.
+  if (theme && theme !== "system" && theme !== "dark" && theme !== "light") {
+    root.setAttribute("data-theme", theme);
+  } else {
+    root.removeAttribute("data-theme");
   }
 }
 

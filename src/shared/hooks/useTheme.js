@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import useThemeStore from "@/store/themeStore";
+import { isDarkThemeId } from "@/shared/constants/themes";
 
 // Subscribe to system theme changes
 function subscribeToSystemTheme(callback) {
@@ -48,7 +49,9 @@ export function useTheme() {
   }, [theme, initTheme]);
 
   // Compute isDark from current state (no effect needed)
-  const isDark = theme === "dark" || (theme === "system" && systemPrefersDark);
+  // Same source of truth as the store's applyTheme, so the hook and the paint
+  // can never disagree about what a theme means.
+  const isDark = theme === "dark" ? true : theme === "light" ? false : isDarkThemeId(theme, systemPrefersDark);
 
   return {
     theme,

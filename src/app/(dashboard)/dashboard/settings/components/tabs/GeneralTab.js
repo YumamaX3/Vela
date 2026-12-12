@@ -14,6 +14,7 @@ import { Card, LanguageSwitcher, Select } from "@/shared/components";
 import SettingRow from "../SettingRow";
 import { setClientLogTheme } from "@/lib/clientLogger.js";
 import { useTheme } from "@/shared/hooks/useTheme";
+import { THEMES, SYSTEM_THEME } from "@/shared/constants/themes";
 import { cn } from "@/shared/utils/cn";
 import { LOCALE_COOKIE, normalizeLocale } from "@/i18n/config";
 import { LOCALE_FLAGS } from "@/shared/constants/locales";
@@ -27,7 +28,7 @@ function getLocaleFromCookie() {
   return normalizeLocale(value);
 }
 
-const THEME_ICONS = { light: "light_mode", dark: "dark_mode", system: "contrast" };
+const THEME_OPTIONS = [...THEMES, { ...SYSTEM_THEME, swatch: "transparent", scheme: "system" }];
 
 // The logbook's two voices — read by the server logger and the browser shim alike.
 const LOGBOOK_VOICES = [
@@ -72,24 +73,27 @@ export default function GeneralTab({ deck = {} }) {
                 Follow the system or pin one.
               </p>
             </div>
-            <div className="inline-flex p-1 rounded-lg bg-black/5 dark:bg-white/5 shrink-0">
-              {["light", "dark", "system"].map((option) => (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0 max-w-md">
+              {THEME_OPTIONS.map((option) => (
                 <button
-                  key={option}
+                  key={option.id}
                   type="button"
-                  onClick={() => setTheme(option)}
-                  aria-pressed={theme === option}
+                  onClick={() => setTheme(option.id)}
+                  aria-pressed={theme === option.id}
+                  title={option.label}
                   className={cn(
-                    "flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-md font-medium text-xs sm:text-sm motion-control",
-                    theme === option
-                      ? "bg-white dark:bg-white/10 text-text-main shadow-sm"
-                      : "text-text-muted hover:text-text-main"
+                    "flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-medium motion-control min-w-0",
+                    theme === option.id
+                      ? "border-brand-500 bg-brand-500/10 text-text-main"
+                      : "border-border text-text-muted hover:text-text-main hover:border-border-strong"
                   )}
                 >
-                  <span className="material-symbols-outlined text-lg leading-none" aria-hidden="true">
-                    {THEME_ICONS[option]}
-                  </span>
-                  <span className="capitalize">{option}</span>
+                  <span
+                    className="size-4 rounded-full border border-border shrink-0"
+                    style={{ backgroundColor: option.swatch }}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{option.label}</span>
                 </button>
               ))}
             </div>
@@ -120,7 +124,7 @@ export default function GeneralTab({ deck = {} }) {
           <div>
             <h3 className="text-text-main font-semibold">Logbook</h3>
             <p className="text-sm text-text-muted mt-0.5">
-              How the gateway's log lines are written.
+              How the gateway&apos;s log lines are written.
             </p>
           </div>
         </div>

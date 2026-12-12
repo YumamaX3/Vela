@@ -487,6 +487,60 @@ input, textarea {
   background-color: rgba(180, 180, 180, 0.5);
 }
 
+
+/* ── The Shorekeeper themes ────────────────────────────────────────────
+   Each id paints over its scheme's base block (.dark or :root light) by
+   overriding only its own hues: everything a theme does not name inherits
+   from the scheme, so a new token added to .dark reaches every dark theme
+   at once. Set by themeStore on <html data-theme="…">; `system` sets no id.
+   Contrast of every overridden text/surface pair is measured in
+   tests/unit/shorekeeper-themes.test.js. */
+[data-theme="abyssal-harbor"] {
+  /* The default deep-ocean harbor: the .dark shore, slightly deeper blues. */
+  --color-bg: #0E1830;
+  --color-bg-alt: #11203A;
+  --color-surface: #16253F;
+}
+[data-theme="moonlit-tide"] {
+  /* Silver and moon-blue: cool luminance, a paler ink. */
+  --color-bg: #141C2A;
+  --color-surface: #1E2938;
+  --color-border: #3A4A63;
+}
+[data-theme="astral-bloom"] {
+  /* Violet and celestial blue: the bloom's own hue over the ocean. */
+  --color-bg: #171430;
+  --color-surface: #221E44;
+  --color-border: #3D3568;
+}
+[data-theme="black-shores"] {
+  /* Minimal, high-density dark: the ground pulled to near-black. */
+  --color-bg: #0A0E16;
+  --color-bg-alt: #0D121C;
+  --color-surface: #131925;
+  --color-border: #27303F;
+}
+[data-theme="high-contrast"] {
+  /* Accessibility: near-black ground, bright ink, strong boundaries. */
+  --color-bg: #000000;
+  --color-surface: #121212;
+  --color-text: #FFFFFF;
+  --color-text-muted: #D6D6D6;
+  --color-border: #8A8A8A;
+}
+[data-theme="dawnlit-shore"] {
+  /* The gentle light theme: warm sunrise over a pale sea. */
+  --color-bg: #FBF6EF;
+  --color-bg-alt: #F4EDE2;
+  --color-surface: #FFFFFF;
+  --color-border: #DDD2C2;
+}
+[data-theme="light-mist"] {
+  /* Clean bright: the .light shore with a cooler mist. */
+  --color-bg: #F5F8FB;
+  --color-bg-alt: #EAF0F6;
+  --color-surface: #FFFFFF;
+}
 /* Reusable elevated card */
 .card-soft {
   background-color: var(--color-surface);

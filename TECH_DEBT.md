@@ -12,7 +12,6 @@ post-exchange-split tide, **not** the whole mission. The charter's larger phases
 
 | Charter section | State | Why it waits |
 |-|-|-|
-| §13.2 eight Shorekeeper themes | MISSING | only `light`/`dark`/`system` exist (`src/shared/constants/config.js:38-41`); a real theme system is a multi-file frontend tide |
 | §7.4 / `autoclaw`, `qoder-team` provider lanes | MISSING | native desktop protocol + captcha sign-in; no live credential or test path |
 | §11 OTLP observability consumer | PARTIAL | `src/lib/observ/auditOtlp.js` exists with no consumer importing it |
 | §lockfile verifier | PRESENT, unwired | `scripts/verify-lockfile-npm10.mjs` is never called by CI or Docker |
