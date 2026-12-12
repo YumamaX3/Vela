@@ -83,7 +83,14 @@ function stampQuotaHeaders(request, response) {
 }
 
 export async function handleChat(request, clientRawRequest = null) {
-  return stampQuotaHeaders(request, await handleChatInner(request, clientRawRequest));
+  const response = await handleChatInner(request, clientRawRequest);
+  // Final guard: no branch may launder undefined to the framework’s route
+  // layer, which answers it with an unexplained 500. Name it, log it, answer it.
+  if (!response || typeof response !== "object") {
+    log.warn("CHAT", "handler produced no response — answering 500 instead of laundering undefined");
+    return errorResponse(HTTP_STATUS.SERVER_ERROR, "The gateway produced no response");
+  }
+  return stampQuotaHeaders(request, response);
 }
 
 async function handleChatInner(request, clientRawRequest = null) {
@@ -104,7 +111,10 @@ async function gateChat(request, clientRawRequest, ctx) {
     body = await request.json();
   } catch {
     log.warn("CHAT", "the payload arrived waterlogged — invalid JSON");
-    return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body");
+    // gateChat's contract is a VERDICT ({ok, response}), not a Response: the
+    // caller returns gate.response on failure, and a bare Response's
+    // `.response` is undefined — returning it bare launders undefined to Next.
+    return { ok: false, response: errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body") };
   }
 
   // Build clientRawRequest for logging (if not provided)

@@ -149,7 +149,7 @@ every read below used the fresh clones, never a README.
 |-|-|-|-|-|-|
 | Lockfile verifier | PRESENT (not wired) | `scripts/verify-lockfile-npm10.mjs` exists; no CI/Docker reference (`this tide`) | mibp G1 | wire into the build path, or leave manual by decree | low |
 | CI fast lane | PRESENT | staged `.github/workflows/ci.yml` (Star's index) | mibp | none — Star's | — |
-| Test battery | PRESENT | 569 files on disk, vitest collects 567 (`this tide`, post-seal) | all | none | — |
+| Test battery | PRESENT | 570 files on disk, vitest collects 568 (`this tide`, post-seal) | all | none | — |
 
 ### Performance and deployment
 

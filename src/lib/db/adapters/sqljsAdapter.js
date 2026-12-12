@@ -1,7 +1,11 @@
 import fs from "node:fs";
 import initSqlJs from "sql.js";
 import { PRAGMA_SQL } from "../schema.js";
-import * as log from "@/sse/utils/logger.js";
+// WORKER ALIAS LAW (see src/lib/logshipper/workerDriver.js): this adapter can
+// be loaded inside a spawned Worker thread, where the `@/` alias does not
+// resolve, and the house logger would pull the logshipper's own graph into the
+// thread that serves it. This leg logs to the console directly.
+const log = { error: (msg) => console.error(msg) };
 
 let SQL = null;
 
@@ -49,7 +53,7 @@ export async function createSqlJsAdapter(filePath) {
     saveTimer = setTimeout(() => {
       saveTimer = null;
       if (dirty) {
-        try { persist(); } catch (e) { log.error("DB", "[sqljs] save failed:", (e?.message ?? e)); }
+        try { persist(); } catch (e) { console.error("[sqljs] save failed:", (e?.message ?? e)); }
       }
     }, SAVE_DEBOUNCE_MS);
   }
