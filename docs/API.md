@@ -389,7 +389,7 @@ the total exactly, with no remainder to explain.
 
 The previous stamp read **255 routes across 38 groups** (v1.2.5, 2026-10-28).
 The delta is **+20 routes and +5 groups**, and it arrives three ways — five
-groups that did not exist, four that grew, and one that was already counted:
+groups that did not exist, six that grew, and the rest recast in place:
 
 | Group | Then | Now |
 |-|-:|-:|
