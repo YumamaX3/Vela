@@ -1,10 +1,10 @@
 // The gate's verdict shape and the adapter's worker law.
 //
 // gateChat's contract is a VERDICT ({ok, response}), never a bare Response:
-// the caller reads `!gate.ok` then returns `gate.response`, and a bare
-// Response's `.response` is undefined — so it laundered `undefined` through
-// the handler, withKeySlot and withVoyage to Next, which answered an
-// unexplained 500 on a bad request
+// the caller reads `!gate.ok` (a 400 Response's `.ok` is false, so this fires)
+// then returns `gate.response`, which for a bare Response is undefined — it
+// laundered `undefined` through the handler, withKeySlot and withVoyage to
+// Next, which answered an unexplained 500 on a bad request
 // (vela-1.2.74-repro.log, 2026-12-12). Likewise the sql.js adapter is loaded
 // inside the logshipper's Worker thread, where `@/` never resolves.
 import { describe, it, expect } from "vitest";
@@ -29,6 +29,21 @@ describe("gateChat returns a verdict, never a bare Response", () => {
   it("handleChat guards the undefined-laundering exit", () => {
     expect(CHAT_SRC).toContain("handler produced no response");
     expect(CHAT_SRC).toContain("HTTP_STATUS.SERVER_ERROR");
+  });
+});
+
+describe("behaviour: the real handler answers a waterlogged body, never undefined", () => {
+  it("invalid JSON resolves to a structured 400 Response", async () => {
+    const { handleChat } = await import("@/sse/handlers/chat.js");
+    const req = new Request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{not json",
+    });
+    const res = await handleChat(req);
+    expect(res).toBeInstanceOf(Response);
+    expect(res.status).toBe(400);
+    expect(await res.text()).toContain("Invalid JSON body");
   });
 });
 

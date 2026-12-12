@@ -14,7 +14,7 @@ post-exchange-split tide, **not** the whole mission. The charter's larger phases
 |-|-|-|
 | §7.4 / `autoclaw`, `qoder-team` provider lanes | MISSING | native desktop protocol + captcha sign-in; no live credential or test path |
 | §11 OTLP observability consumer | PARTIAL | `src/lib/observ/auditOtlp.js` exists with no consumer importing it |
-| §lockfile verifier | PRESENT, unwired | `scripts/verify-lockfile-npm10.mjs` is never called by CI or Docker |
+| §lockfile verifier | PRESENT, wired | `scripts/verify-lockfile-npm10.mjs` runs in the Dockerfile builder before `npm ci`; bite proven on a wounded lockfile |
 | Kiro `TokenType` catalog, §10 performance | UNVERIFIED | no measurement was taken; no performance claim is made |
 | Campaign Union consumers (migration 031) | inert by decree | tables landed, no reader/writer bound (E1) |
 | Hull-less releases `0.72`/`0.73` | mast re-run owed | a cancelled tag build ships no image; re-run at the Star's word |

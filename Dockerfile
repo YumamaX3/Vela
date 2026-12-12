@@ -8,6 +8,10 @@ FROM base AS builder
 RUN apk --no-cache upgrade && apk --no-cache add python3 make g++ linux-headers
 
 COPY package.json package-lock.json ./
+COPY scripts/verify-lockfile-npm10.mjs ./scripts/verify-lockfile-npm10.mjs
+# The lockfile must carry the npm-10 entries (see scripts/verify-lockfile-npm10.mjs);
+# a lock regenerated with npm 11+ fails the next `npm ci` with a cryptic Missing.
+RUN node scripts/verify-lockfile-npm10.mjs
 RUN --mount=type=cache,target=/root/.npm \
   npm ci
 
