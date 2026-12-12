@@ -5,6 +5,24 @@
 
 Last audit: **2026-12-12**, at **v1.2.74** (`dffa7009`, branch `feat/five-current-carry`).
 
+### Not yet done from the 2026-12-12 mission charter
+
+Re-opened 2026-12-12 after an advisory audit: the tide above is a census + usage-guard +
+post-exchange-split tide, **not** the whole mission. The charter's larger phases still stand:
+
+| Charter section | State | Why it waits |
+|-|-|-|
+| §13.2 eight Shorekeeper themes | MISSING | only `light`/`dark`/`system` exist (`src/shared/constants/config.js:38-41`); a real theme system is a multi-file frontend tide |
+| §7.4 / `autoclaw`, `qoder-team` provider lanes | MISSING | native desktop protocol + captcha sign-in; no live credential or test path |
+| §11 OTLP observability consumer | PARTIAL | `src/lib/observ/auditOtlp.js` exists with no consumer importing it |
+| §lockfile verifier | PRESENT, unwired | `scripts/verify-lockfile-npm10.mjs` is never called by CI or Docker |
+| Kiro `TokenType` catalog, §10 performance | UNVERIFIED | no measurement was taken; no performance claim is made |
+| Campaign Union consumers (migration 031) | inert by decree | tables landed, no reader/writer bound (E1) |
+| Hull-less releases `0.72`/`0.73` | mast re-run owed | a cancelled tag build ships no image; re-run at the Star's word |
+
+Nothing above is claimed done. Each row is either blocked on a credential I do not hold,
+a decree already sealed, or a decision that belongs to the Star.
+
 ## Parity with the sibling harbors
 
 Sources: `docs/research/COMPETITOR_PARITY.md` (the matrix) and the sealed

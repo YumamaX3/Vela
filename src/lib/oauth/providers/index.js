@@ -207,11 +207,15 @@ export async function pollForToken(providerName, deviceCode, codeVerifier, extra
         try {
           extra = await provider.postExchange(result.data);
         } catch (err) {
-          // The grant succeeded but the post-login exchange failed (e.g. Muse
-          // key mint). The device code is one-shot, so re-polling can never
-          // recover. Surface as fatal so the client stops and shows the error.
+          // The grant succeeded but the post-login exchange failed. The device
+          // code is one-shot, so re-polling can never recover. Fatal by default:
+          // a provider whose mapTokens needs `extra` for a credential (github's
+          // copilotToken, iflow's apiKey, muse's minted key) is useless without
+          // it. Only providers that read `extra` to enrich identity opt out.
           console.warn(`[oauth] ${providerName} postExchange failed:`, err?.message || err);
-          return { success: false, error: "exchange_failed", errorDescription: err.message, fatal: true };
+          if (!provider.postExchangeBestEffort) {
+            return { success: false, error: "exchange_failed", errorDescription: err.message, fatal: true };
+          }
         }
       }
       const tokens = provider.mapTokens(result.data, extra);

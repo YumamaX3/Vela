@@ -44,7 +44,7 @@ every read below used the fresh clones, never a README.
 | Capability | Verdict | Vela evidence | Reference evidence | Action | Priority |
 |-|-|-|-|-|-|
 | `postExchange` fatal contract (exchange flow) | PRESENT | `src/lib/oauth/providers/index.js:159-167` marks fatal (`this tide`) | VansRouter `providers.js:1571` (non-catch) | none | — |
-| `postExchange` on device flow | PARTIAL | `index.js:204-215` also fatal, but windsurf/trae/zed/nous/github/gemini-cli/iflow/antigravity `mapTokens` read `extra?.…` and tolerate null, so a network flap kills a one-shot login | VansRouter `providers.js:1607-1616` (fatal only where the provider needs it) | split by provider: fatal opt-in (muse) vs best-effort default | medium |
+| `postExchange` on device flow | PRESENT (mended this tide) | `index.js:204-215` also fatal, but windsurf/trae/zed/nous/github/gemini-cli/iflow/antigravity `mapTokens` read `extra?.…` and tolerate null, so a network flap kills a one-shot login | VansRouter `providers.js:1607-1616` (fatal only where the provider needs it) | split by provider: fatal opt-in (muse) vs best-effort default | medium |
 | OpenCode Console device sign-in | PRESENT | `src/lib/oauth/providers/opencode-console.js` (RFC 8628), imported `index.js:40` (`this tide`) | decolua #8 + SRouter #5 | none | — |
 | `claudeTlsClient` TLS replay | PRESENT | referenced in `open-sse/executors/default.js` (`this tide`) | decolua #2 | none | — |
 | Signed-thinking persistence | PRESENT | `claudeThinkingStore` referenced in `open-sse/executors/claude.js` (`this tide`) | decolua #3 | none | — |
@@ -133,7 +133,7 @@ every read below used the fresh clones, never a README.
 | Capability | Verdict | Vela evidence | Reference evidence | Action | Priority |
 |-|-|-|-|-|-|
 | Dashboard rooms | PRESENT | 44 `page.js` under `(dashboard)` (`this tide`) | AMRouter, VansRouter | none | — |
-| Theme system | PRESENT | `src/store/themeStore.js`, `useTheme`, inline FOUC script (`this tide`) | AMRouter | none | — |
+| Theme system | PARTIAL | `src/store/themeStore.js`, `useTheme`, inline FOUC script (`this tide`) | AMRouter | only `light`/`dark`/`system` exist (`src/shared/constants/config.js:38-41`); §13.2’s eight named Shorekeeper themes are MISSING | medium |
 
 ### Security
 
@@ -149,7 +149,7 @@ every read below used the fresh clones, never a README.
 |-|-|-|-|-|-|
 | Lockfile verifier | PRESENT (not wired) | `scripts/verify-lockfile-npm10.mjs` exists; no CI/Docker reference (`this tide`) | mibp G1 | wire into the build path, or leave manual by decree | low |
 | CI fast lane | PRESENT | staged `.github/workflows/ci.yml` (Star's index) | mibp | none — Star's | — |
-| Test battery | PRESENT | 566 files on disk, vitest collects 564 (`this tide`) | all | none | — |
+| Test battery | PRESENT | 568 files on disk, vitest collects 566 (`this tide`, post-seal) | all | none | — |
 
 ### Performance and deployment
 

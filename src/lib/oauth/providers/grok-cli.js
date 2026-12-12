@@ -5,6 +5,8 @@ import { decodeXaiIdTokenEmail, extractEmailFromAccessToken } from "../providerH
 const grokCli = {
   config: GROK_CLI_CONFIG,
   flowType: "device_code",
+  // mapTokens reads `extra` only to enrich identity (email/name); a flap keeps the login.
+  postExchangeBestEffort: true,
   requestDeviceCode: async (config) => {
     const body = new URLSearchParams({
       client_id: config.clientId,
