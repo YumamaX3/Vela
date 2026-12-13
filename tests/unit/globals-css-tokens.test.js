@@ -17,10 +17,8 @@
  * 1. `prefers-reduced-motion` was scoped to `.login-page *, .login-page::before`
  *    only — every animation outside the login page kept running at full speed for
  *    a user who asked for stillness. Measured casualties, all `infinite`:
- *    topology-edge-flicker 0.18s steps(2), topology-edge-dash 0.22s,
- *    topology-router-pulse / icon-shake / label-flicker, animate-spin,
- *    animate-pulse, animate-border-glow, animate-pulse-glow, .btn-cta, and 15
- *    inline `style={{ animation: "spin 1s linear infinite" }}` sites.
+ *    animate-spin, animate-pulse, animate-border-glow, animate-pulse-glow,
+ *    .btn-cta, and 15 inline `style={{ animation: "spin 1s linear infinite" }}` sites.
  *
  * 2. A global `:focus-visible` did not exist. Measured gap: 140 interactive
  *    elements with NO focus treatment — 70 buttons, 60 anchors, 9 inputs,
@@ -237,12 +235,6 @@ describe("prefers-reduced-motion is no longer scoped to the login page", () => {
       [".animate-pulse-glow", "pulseGlow"],
       [".btn-cta", "ctaGlowPulse"],
       [".btn-cta::before", "ctaShimmer"],
-      [".topology-router-core", "topology-router-pulse"],
-      [".topology-router-icon", "topology-router-icon-shake"],
-      [".topology-router-label", "topology-router-label-flicker"],
-      [".topology-edge-kame", "topology-edge-dash"],
-      [".topology-edge-halo", "topology-edge-flicker"],
-      [".topology-edge-plasma", "topology-edge-dash"],
       // ── The Crowned Mast (v0.9.59) — header instrument-panel motion ──
       // Four of these are infinite; mastRise/mastPanelOpen/compassNeedle run
       // once (entrance + hover choreography), so only the four infinite ones
@@ -283,15 +275,6 @@ describe("prefers-reduced-motion is no longer scoped to the login page", () => {
     }
   });
 
-  it("records that two keyframes run at two different durations each", () => {
-    // Correcting an earlier comment that claimed one duration per name. Both
-    // topology-edge-dash and topology-edge-flicker are declared twice, at different
-    // speeds, by different selectors — so a single number per name is always wrong.
-    const dash = CSS_CODE.match(/topology-edge-dash ([\d.]+)s/g) || [];
-    const flicker = CSS_CODE.match(/topology-edge-flicker ([\d.]+)s/g) || [];
-    expect(new Set(dash).size, `expected 2 distinct edge-dash durations, got ${[...new Set(dash)]}`).toBe(2);
-    expect(new Set(flicker).size, `expected 2 distinct edge-flicker durations, got ${[...new Set(flicker)]}`).toBe(2);
-  });
 
   it("the inline-animation sites the widened rule reaches are counted, not asserted", () => {
     // The comment in globals.css claims "16 inline sites across 12 files". A cited

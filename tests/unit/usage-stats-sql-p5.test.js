@@ -13,6 +13,12 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll, vi } from "vitest";
 
+// Hoisted by vitest regardless of nesting (vitest 5 refuses the nesting): the
+// bank is real here, so both modules stay unmocked; Part 3's vi.mock below
+// applies only inside its own describe via resetModules.
+vi.unmock("@/lib/usageDb");
+vi.unmock("@/lib/db/index.js");
+
 const saved = {};
 let tempDir;
 
@@ -28,7 +34,6 @@ beforeAll(async () => {
   process.env.DATA_DIR = tempDir;
   process.env.API_KEY_SECRET = "p5-secret";
   delete process.env.VELA_MYSQL_URL;
-  vi.unmock("@/lib/usageDb");
 });
 
 afterAll(async () => {
@@ -44,7 +49,6 @@ afterAll(async () => {
 
 beforeEach(async () => {
   delete global.__velaUsageStatsMemo;
-  vi.unmock("@/lib/db/index.js");
   vi.resetModules();
   // Wipe the ledger between tests so each starts from the empty bank
   // seedBank() expects — without tearing down the adapter.

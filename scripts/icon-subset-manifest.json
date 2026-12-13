@@ -100,6 +100,7 @@
     "flight",
     "flutter_dash",
     "folder_open",
+    "format_quote",
     "forum",
     "g_translate",
     "gavel",
@@ -277,9 +278,9 @@
     "wrap_text",
     "wrong_location"
   ],
-  "count": 276,
-  "sha256": "00f3d0841004dac9a8a9b95c10b489f615a716d0f22cf5ce309968d140fb38a8",
-  "identity": "56e554b3dba4a80c",
-  "file": "vela-icons.56e554b3dba4a80c.woff2",
+  "count": 277,
+  "sha256": "07e6e5967a8a8778749a5a4359a34e2d7cd8513d25a8aeabab2bf59696137bac",
+  "identity": "3a12fdac98e4cc38",
+  "file": "vela-icons.3a12fdac98e4cc38.woff2",
   "source": "node_modules/material-symbols/material-symbols-outlined.woff2"
 }

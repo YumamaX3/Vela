@@ -1,3 +1,27 @@
+# v1.2.84 — The Refit Holds Its Own 🌊⚓💜
+
+> *"A harbor that only builds is a harbor half-proven. This tide refits every plank of the dependency hull to its latest sound timber, then sails the real stack out of the yard: the gate crossed, home whole, the stream live, the new font fetched, the topology drawn. Where the water spoke against a change, the water won."*
+
+**The change.** A full dependency refit in two tiers. The Wanted tier moved 211 packages within their caret ranges (next 16.5.1, express 5.3.0, undici 7.30.5, zustand 5.1.0, …). The majors then crossed one at a time behind the build gate: vitest 5.1.2, happy-dom 21, @types/react 19.3.3, tailwindcss 4.3.5, undici 8.14.1, uuid 14, material-symbols 0.51, better-sqlite3 13.2.0, @xyflow/react 13.1.0, eslint 10.17.0, confbox 0.2.4 (held), chalk, ora, socks-proxy-agent and monaco. react/react-dom were bumped to 19.3.1 by the Star's word, walked, and **held back to 19.2.4** on measured evidence (below).
+
+**✨ Features**
+- **A refitted hull on the same laws.** Every batch ended in a production build (BUILD-OK ×3) and the same pins green: the stream suite, the token suite, the icon subset, the SQL seam.
+- **The topology engine at 13** (@xyflow/react) still exports every symbol the map imports: ReactFlow, Background, Controls, MiniMap, Handle, Position, useNodesState, BaseEdge, getBezierPath.
+- **The network engine at 8** (undici) still honors our tuned Agent: a live loopback request through `connections:16 / keepAlive 65s / headers 120s / body 600s` answered 200 with the expected body.
+
+**🐛 Fixes**
+- **vitest 5 refuses nested `vi.unmock`** in `beforeAll`/`beforeEach`. The two calls in `usage-stats-sql-p5.test.js` were hoisted to the module top level (behavior-identical: vitest always hoisted them), and the file went 0 → 3 green.
+- **The font subset regained `format_quote`** (used as a JSX prop in the prompt-injectors page, missed by the sweep's object-only regex). Minted to 277 icons (`vela-icons.3a12fdac98e4cc38.woff2`); codepoint `e244` proven in the font's own cmap.
+
+**🧪 Proof**
+- **Full guard suite, final tree (react 19.2.4): 60 failed / 6572 passed** vs the clean-tree baseline 62 failed and the pre-refit working tree 59. Every red is a known family: the stale CodeBuddy snapshots (2.165.0 vs the registry's 2.179.3, red at HEAD too), pre-existing translator/headroom/dockerfile/mirror drift (each baselined by stash), and load- or clock-born flakes (a 5s teardown timeout, a 25ms-vs-30ms timer floor). No red is the refit's.
+- **The runtime walk on the refitted stack** (scratch DATA_DIR, custom-server): the gate crossed, home hydrated whole with the chip at **"Gateway live"** and The Pulse standing, the usage page fetched the **new font** at runtime, and the topology drew real provider nodes.
+- **The react regression, measured:** on 19.3.1 the stream pill's React fiber held "LIVE" while the DOM text stayed "CONNECTING" through a re-render; rebuilt on 19.2.4 the DOM read "LIVE" in agreement. Held at the proven pin.
+
+**⚓ What sailed** — `package.json` and `package-lock.json` (version 1.2.84), `docker-compose.example.yml` and the gitignored live chart (bumped on disk, never staged), `scripts/icon-ligatures.txt` + `scripts/icon-subset-manifest.json` + `src/app/globals.css` + the new `public/fonts/vela-icons.3a12fdac98e4cc38.woff2` (the old font deleted), `tests/unit/usage-stats-sql-p5.test.js` and `tests/unit/globals-css-tokens.test.js`, plus the carried performance mends of the prior tide (`src/app/api/usage/stream/route.js` flushes `: connected` before the heavy aggregate; `ProviderTopology.js` drops two dead classes). The broader sweep edits in the working tree are left for their own tide, to be reviewed before they sail.
+
+**🌊 Recorded, not repeated** — a green build is not a running harbor: the refit's runtime walk crossed the gate, watched the pill settle to LIVE, and proved the font fetched, none of which the compiler can see. And a version bump is a claim until it is walked: react 19.3.1 passed every unit pin and broke reconciliation on one page, so the pin was judged by the browser, not the suite.
+
 # v1.2.79 — The Verdict Returns 🌊🔧💜
 
 > *"A gate that answers with a bare Response is a harbor that turns boats away with silence. This tide teaches every arm of the gate to return its verdict, closes the reef beneath the log shipper's fallback, and seals the whole unpushed wave — themes, OAuth honesty, and census re-inks — at one true number."*

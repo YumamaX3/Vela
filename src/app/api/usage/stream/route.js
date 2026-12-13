@@ -52,6 +52,10 @@ export async function GET(request) {
   const stream = new ReadableStream({
     async start(c) {
       controller = c;
+      // Open the stream immediately: headers + the first chunk flush now, so
+      // the client's EventSource fires onopen without waiting on the heavy
+      // aggregate below. A comment line is ignored by EventSource parsers.
+      try { controller.enqueue(encoder.encode(": connected\n\n")); } catch { detach(); return; }
 
       // Full stats refresh (heavy) + immediate lightweight push.
       state.send = async () => {

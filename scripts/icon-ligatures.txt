@@ -98,6 +98,7 @@ filter_alt_off
 flight
 flutter_dash
 folder_open
+format_quote
 forum
 g_translate
 gavel
