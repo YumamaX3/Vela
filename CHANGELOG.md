@@ -1,3 +1,31 @@
+# v1.2.79 — The Verdict Returns 🌊🔧💜
+
+> *"A gate that answers with a bare Response is a harbor that turns boats away with silence. This tide teaches every arm of the gate to return its verdict, closes the reef beneath the log shipper's fallback, and seals the whole unpushed wave — themes, OAuth honesty, and census re-inks — at one true number."*
+
+**The change.** A fused release sealing eight commits past the v1.2.74 tag (`fc9f11d9b` → `a6bf90705`) plus this tide's three verdict mends. The Star's repro log (`vela-1.2.74-repro (2).log`) carried two failures: the logshipper worker dying on `Cannot find package '@/sse'` and `/v1/chat/completions` returning `undefined` to Next. Diagnosis found the shipped faults already mended at HEAD in `899565c58` (never released), and three residuals beneath them, all mended here: the admission arm still returned a bare Response (same laundering shape, missed by that fix); the gate-denial arm returned `gate.response` — a bare Response — so **every** key denial (401/403/429) laundered to undefined and answered as a wrong-status 500; and the runner image never COPY'd `src/lib/db/helpers/lockRetry.js`, so all three native DB drivers died `ERR_MODULE_NOT_FOUND` in the spawned worker and the chain fell silently to sql.js, masked by the alias fault above it.
+
+**✨ Features**
+- **The eight Shorekeeper themes** (`b7f189422`) — additive over the dark/light schemes, carried in this fused seal.
+- **The verdict law, completed** — `gateChat` now returns a verdict `{ok, response}` on every arm: invalid JSON (`899565c58`, carried), admission refusal (this tide), and key denial (`return gate`). The handler guard remains as the last watch, but no branch can reach it with undefined.
+- **The transitive closure guard** — the Dockerfile-copy test now derives cross-directory requirements from the db adapters' own relative imports (following edges transitively), so a missing COPY like `lockRetry.js` reddens in CI instead of sinking a worker in production.
+
+**🐛 Fixes**
+- **Every gate denial keeps its status** — a missing/invalid/paused key, an ACL refusal, a rate or budget denial now answer 401/403/429 through the handler instead of laundering to `undefined` → guard 500.
+- **Admission refusals keep 400/429** — context-window and token-budget refusals answer their own status, not the guard's 500.
+- **The logshipper worker opens its pinned driver in the image** — `lockRetry.js` joins the runner closure; the worker opens `node:sqlite` (pinned) or better-sqlite3 directly instead of falling to sql.js masked. The sql.js console leg (alias-free, `899565c58`) remains the correct last resort.
+- **OAuth device-flow honesty carried** (`e7f5ecd67`): postExchange stays fatal by default; identity-only providers opt out explicitly.
+
+**🧪 Proof**
+- Scoped battery, run together at integration: **8 suites, 171 tests, all green** — `chat-gate-verdict`, `dockerfile-worker-copy`, `apikey-gate-stages`, `budget-gate-w3b`, `keygate-rate-dimensions`, `keygate-retry-after`, `logshipper-worker`, `logshipper-shutdown`.
+- **Bite proofs**: each new behavioral test was run against its reverted shape and failed as designed — admission `expected 500 to be 400`, denial `expected 500 to be 401`, Dockerfile guard named `src/lib/db/helpers/lockRetry.js` missing — then restored green.
+- **Staged-image worker proof**: the real `worker.js` spawned by path from a scratch tree holding only the runner closure COPYs — with `lockRetry.js` present it opens the pinned driver and answers `ready` with no error; with the file removed it prints `VELA_LOG_DRIVER=node:sqlite is not loadable here; falling … (opened sql.js)` — the exact masked-fall signature from the repro, now diagnosable.
+- **Production build**: `npm run build` exit 0 (153s); the verdict wrap `{ok:!1,response:…}` confirmed inside the built server chunk.
+- **Pre-existing red, recorded not hidden**: `docker-compose-pin.test.js` history case still fails on the v1.1.0 tag (that ancient tag predates the chart file; `git show` errors). The four current-pin cases pass. Same red the v1.2.74 entry recorded; not this tide's doing.
+
+**⚓ What sailed** — `src/sse/handlers/chat.js` (2 verdict lines), `Dockerfile` (1 COPY + law comment), `tests/unit/chat-gate-verdict.test.js`, `tests/unit/dockerfile-worker-copy.test.js`, version pins across `package.json`, `package-lock.json` (version-only), `docker-compose.example.yml`, and the gitignored live chart (bumped on disk, never staged) — fusing `fc9f11d9b`, `eb2ba0f53`, `e7f5ecd67`, `f3584be74`, `b7f189422`, `899565c58`, `288c30607`, `a6bf90705`. In-flight labels are subsumed by this seal; no tombstones owed.
+
+**🌊 Recorded, not repeated** — a contract bent in one arm bends in all of them: when `gateChat`'s verdict contract was fixed in one branch, the sibling arms kept the old shape and the commonest wreck of all — an ordinary key denial — stayed broken. Sweep the whole function for the shape, not the one line that fired. And a closure list guarded only at the files someone remembered to scan is a reef chart drawn from memory: derive the guard from the imports themselves.
+
 # v1.2.74: The True Hash 🔧🌊💜
 
 > *"The hull failed on a hash no registry ever spoke, and the tide that followed proved the true value twice over. This tide mends the one line, sweeps the whole changed set against the registry, and proves a real clean install before the mast is raised again."*

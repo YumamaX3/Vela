@@ -166,7 +166,7 @@ async function gateChat(request, clientRawRequest, ctx) {
     // allowInternal — chat is the MITM-facing path; the deterministic internal
     // key (isInternal=1, loopback-pinned, hidden from every list) resolves here.
     gate = await authorizeApiRequest(request, { requestModel: modelStr, comboModels: gateComboModels, settings, allowInternal: true, kind: "llm" });
-    if (!gate.ok) return gate.response;
+    if (!gate.ok) return gate;
     // Wave E3 admission pre-flight: context window plus token-budget reservation.
     // Fail-open on unknown models inside checkAdmission; infrastructure errors here never refuse traffic.
     try {
@@ -183,7 +183,7 @@ async function gateChat(request, clientRawRequest, ctx) {
         tokensUsedToday,
         logInfo: (m) => log.info("ADMISSION", m),
       });
-      if (!admission.ok) return admissionErrorResponse(admission.status, admission.message);
+      if (!admission.ok) return { ok: false, response: admissionErrorResponse(admission.status, admission.message) };
     } catch { /* admission must never break a legal request */ }
   }
   // Hand the parsed body, the resolved model/settings, and the masked key

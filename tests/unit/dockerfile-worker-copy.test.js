@@ -36,6 +36,7 @@ import { describe, it, expect } from "vitest";
 const ROOT = path.resolve(__dirname, "..", "..");
 const DOCKERFILE = path.join(ROOT, "Dockerfile");
 const LOGSHIPPER_DIR = path.join(ROOT, "src", "lib", "logshipper");
+const ADAPTERS_DIR = path.join(ROOT, "src", "lib", "db", "adapters");
 
 const dockerfile = () => fs.readFileSync(DOCKERFILE, "utf8");
 
@@ -97,6 +98,7 @@ describe("M10 — the runner image carries the log shipper's worker", () => {
       "src/lib/db/adapters/sqljsAdapter.js", // the chain's last-resort attempt
       "src/lib/db/schema.js", // adapters + logStore import PRAGMA_SQL / TABLES
       "src/lib/db/checkpointOwner.js", // adapters import registerNativeHandle
+      "src/lib/db/helpers/lockRetry.js", // the three native adapters import withLockRetry
     ];
     const missing = closure.filter((f) => !copiesIntoRunner(f));
     expect(
@@ -150,6 +152,46 @@ describe("M10 — the runner image carries the log shipper's worker", () => {
     expect(
       missing,
       `logshipper's worker chain imports files the Dockerfile never COPYs into the runner: ${missing.join(", ")} — the worker loads BY PATH, so Node resolves these and no bundler follows them. Add a COPY --from=builder line for each.`
+    ).toEqual([]);
+  });
+
+  it("COPYies every cross-directory file the workers' db adapters import (transitive closure)", () => {
+    // THE TRANSITIVE HALF OF THE GUARD. The test above scans logshipper/*.js
+    // only, which is how the lockRetry escape happened: the three native
+    // adapters (betterSqlite/bunSqlite/nodeSqlite) each import
+    // ../helpers/lockRetry.js, no logshipper file names that path, and the
+    // image shipped without it — every native driver died ERR_MODULE_NOT_FOUND
+    // in the spawned worker and the chain fell to sql.js masked. Derive the
+    // requirement from the adapters' own relative imports instead: scan every
+    // shipped adapter, following its cross-directory edges transitively (a
+    // target that itself imports further cross-directory files joins the
+    // queue), and require each resolved target outside adapters/ to be COPY'd.
+    // In-adapter imports ride the whole-directory COPY of adapters/ above.
+    const queue = fs
+      .readdirSync(ADAPTERS_DIR)
+      .filter((f) => f.endsWith(".js"))
+      .map((f) => path.join(ADAPTERS_DIR, f));
+    const seen = new Set();
+    const imported = new Set();
+    while (queue.length) {
+      const file = queue.pop();
+      if (seen.has(file)) continue;
+      seen.add(file);
+      if (!fs.existsSync(file)) continue;
+      const text = fs.readFileSync(file, "utf8");
+      for (const m of text.matchAll(/from\s+["'](\.\.?\/[^"']+)["']/g)) {
+        const abs = path.resolve(path.dirname(file), m[1]);
+        const rel = path.relative(ROOT, abs).split(path.sep).join("/");
+        imported.add(rel);
+        if (!seen.has(abs)) queue.push(abs);
+      }
+    }
+    const missing = [...imported]
+      .filter((p) => !p.startsWith("src/lib/db/adapters/")) // in-dir imports ride the dir COPY
+      .filter((p) => !copiesIntoRunner(p));
+    expect(
+      missing,
+      `the db adapters' transitive imports include files the Dockerfile never COPYs into the runner: ${missing.join(", ")} — the worker loads the adapters BY PATH, so Node resolves these and no bundler follows them. Add a COPY --from=builder line for each.`
     ).toEqual([]);
   });
 

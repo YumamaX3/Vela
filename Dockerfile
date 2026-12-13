@@ -135,6 +135,12 @@ COPY --from=builder /app/src/lib/db/checkpointOwner.js ./src/lib/db/checkpointOw
 # gains a NEW cross-directory import — that is the law this block already
 # states, and this line is what honoring it looks like.
 COPY --from=builder /app/src/lib/db/repos/settingsDefaults.js ./src/lib/db/repos/settingsDefaults.js
+# The three native adapters import ../helpers/lockRetry.js, but the closure
+# above was never re-measured through them, so every native driver died
+# ERR_MODULE_NOT_FOUND in the spawned worker and the chain fell to sql.js
+# masked. lockRetry.js imports nothing, so this one COPY closes the gap —
+# the same re-measure law as settingsDefaults above.
+COPY --from=builder /app/src/lib/db/helpers/lockRetry.js ./src/lib/db/helpers/lockRetry.js
 # Standalone node_modules may omit deps only required by the MITM child process.
 COPY --from=builder /app/node_modules/node-forge ./node_modules/node-forge
 # Ensure `next` is available at runtime in case tracing did not include it.
