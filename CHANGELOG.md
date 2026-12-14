@@ -1,3 +1,18 @@
+# v1.2.85 — The Lockfile Mended 🔧💜
+
+> *"A tide that builds is not a tide that sails until the image carries it."*
+
+**The change.** Completes the v1.2.84 refit tide: package-lock.json restored to npm-10 compatibility so Docker `npm ci` will succeed.
+
+**🔧 Fixes**
+- **The refit's lockfile, mended.** npm 11's regen dropped top-level `@emnapi/core` and `@emnapi/wasi-threads` that npm 10 (the image's node:22-alpine) requires; both entries restored top-level with registry-verified integrity, keeping the sharp/tailwind wasm bundles nested as before.
+- **The version pins move with the tide** — package.json, package-lock.json, and the example compose image pin to 1.2.85.
+
+**🧪 Proof**
+- JSON valid; `scripts/verify-lockfile-npm10.mjs` passes; an isolated `npm ci` under npm 10.9.8 installed all 621 packages, exit 0.
+
+(The Docker build on v1.2.84 failed at this guard; v1.2.85 closes it.)
+
 # v1.2.84 — The Refit Holds Its Own 🌊⚓💜
 
 > *"A harbor that only builds is a harbor half-proven. This tide refits every plank of the dependency hull to its latest sound timber, then sails the real stack out of the yard: the gate crossed, home whole, the stream live, the new font fetched, the topology drawn. Where the water spoke against a change, the water won."*
