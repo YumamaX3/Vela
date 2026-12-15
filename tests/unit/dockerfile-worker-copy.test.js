@@ -240,7 +240,7 @@ describe("M10 — the runner image carries the log shipper's worker", () => {
     // and the mysql/mirror postures boot with no mysql2 present.
     const needed = [
       "mysql2", "aws-ssl-profiles", "generate-function", "iconv-lite", "is-property",
-      "long", "lru.min", "named-placeholders", "safer-buffer", "sql-escaper",
+      "long", "lru.min", "safer-buffer", "sql-escaper",
     ];
     const missing = needed.filter(
       (pkg) => !runnerStage().includes(`COPY --from=builder /app/node_modules/${pkg} ./node_modules/${pkg}`)

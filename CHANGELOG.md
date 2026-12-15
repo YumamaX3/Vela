@@ -1,3 +1,18 @@
+# v1.2.86 — The Closure Re-measured 🌊🔧💜
+
+> *"A harbor list that names a ship no longer in port sends the dockhand to an empty berth."*
+
+**The change.** The v1.2.85 image build failed after the lockfile guard: `buildx` could not checksum `/app/node_modules/named-placeholders`, because the refit's mysql2 3.26.6 dropped `named-placeholders` (in favour of `sql-escaper`) while the Dockerfile still COPY'd it.
+
+**🔧 Fixes**
+- **The mysql2 closure re-measured** — the stale `named-placeholders` COPY line is gone; the closure is now 8 deps beside mysql2 itself, matching the installed tree exactly.
+- **Every copy of the roster follows the disk** — the fence list in `dockerfile-worker-copy.test.js`, `DOCKER.md`, `CLAUDE.md`, and the Dockerfile comment all read 8 again, so no count disagrees with the harbor.
+
+**🧪 Proof**
+- `dockerfile-mysql2-closure` + `dockerfile-worker-copy`: 2 suites, 11 tests, all green (the smart guard recomputes the closure from `node_modules` in both directions).
+
+(The version pins move with the tide: package.json, package-lock.json, and the example compose image pin to 1.2.86.)
+
 # v1.2.85 — The Lockfile Mended 🔧💜
 
 > *"A tide that builds is not a tide that sails until the image carries it."*

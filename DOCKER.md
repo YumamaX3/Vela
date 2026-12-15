@@ -85,9 +85,9 @@ docker rm -f vela          # remove (the volume survives — that is its purpose
 - **What ships inside:** the Next.js **standalone** server, `open-sse/`,
   `public/`, `.next/static`, the `cli/` launcher bits, and — deliberately — the
   full runtime closure of `mysql2`. It loads via a runtime dynamic import that
-  the file tracer cannot follow, so the Dockerfile copies its **9 transitive
+  the file tracer cannot follow, so the Dockerfile copies its **8 transitive
   packages** explicitly (`aws-ssl-profiles`, `generate-function`, `iconv-lite`,
-  `is-property`, `long`, `lru.min`, `named-placeholders`, `safer-buffer`,
+  `is-property`, `long`, `lru.min`, `safer-buffer`,
   `sql-escaper`). MariaDB works out of the box; no native build step, ever.
 - **Driver postures are pinned deliberately, and asymmetrically.** The *builder*
   stage pins `VELA_DB_DRIVER=node:sqlite` (`Dockerfile:24`); the *runner* does
