@@ -121,6 +121,16 @@ services:
       INITIAL_PASSWORD: "set-me"
       API_KEY_SECRET: "set-me"
       MACHINE_ID_SALT: "set-me"
+      # ── 🔑 OAuth client pairs that carry a secret (antigravity · gemini · iflow)
+      # Sign-in for each provider stays OFF until BOTH halves are set; the
+      # harbor still boots and every other provider is untouched. No built-in
+      # fallback exists. The values come from the provider's own console.
+      VELA_OAUTH_ANTIGRAVITY_CLIENT_ID: ""
+      VELA_OAUTH_ANTIGRAVITY_CLIENT_SECRET: ""
+      VELA_OAUTH_GEMINI_CLIENT_ID: ""
+      VELA_OAUTH_GEMINI_CLIENT_SECRET: ""
+      VELA_OAUTH_IFLOW_CLIENT_ID: ""
+      VELA_OAUTH_IFLOW_CLIENT_SECRET: ""
       # ── 🗝️ Storage posture (opt-in — default is sqlite) ──────
       # sqlite  — everything lives in the local SQLite file (default).
       # mirror  — sqlite PRIMARY serves; writes pump to a MariaDB twin.
