@@ -21,7 +21,7 @@ export const ENDPOINT_DOORS = Object.freeze([
     href: "/dashboard/endpoint/keys",
     label: "API Keys",
     icon: "vpn_key",
-    blurb: "The fleet: mint, file, scope, ceiling, pause and revoke — with the usage each key has earned.",
+    blurb: "Create keys, assign categories and set spending limits.",
     chip: (c) => `${c.keys.length} key${c.keys.length === 1 ? "" : "s"}`,
   },
   {
@@ -29,7 +29,7 @@ export const ENDPOINT_DOORS = Object.freeze([
     href: "/dashboard/endpoint/access",
     label: "Access",
     icon: "lan",
-    blurb: "The three transports — local, Cloudflare Tunnel, Tailscale — and what each is reachable on.",
+    blurb: "Connect locally or through Cloudflare and Tailscale.",
     chip: (c) => {
       const n = (c.tunnelEnabled ? 1 : 0) + (c.tsEnabled ? 1 : 0);
       return n > 0 ? `${n} remote` : null;
@@ -40,7 +40,7 @@ export const ENDPOINT_DOORS = Object.freeze([
     href: "/dashboard/endpoint/security",
     label: "Security",
     icon: "shield_lock",
-    blurb: "The controls that decide whether this gateway is safe to expose.",
+    blurb: "Review sign-in requirements and remote access.",
     chip: (c) => (c.missingControls > 0 ? `${c.missingControls} to set` : null),
   },
   {
@@ -48,7 +48,7 @@ export const ENDPOINT_DOORS = Object.freeze([
     href: "/dashboard/endpoint/diagnostics",
     label: "Diagnostics",
     icon: "monitor_heart",
-    blurb: "The live probe, its history, and what this browser measured.",
+    blurb: "Check connectivity and measure response times.",
     // A verb, not a count — the door carries no chip rather than a guessed one.
     chip: null,
   },
@@ -59,7 +59,7 @@ export const ENDPOINT_DOORS = Object.freeze([
     href: "/dashboard/endpoint",
     label: "Endpoint",
     icon: "api",
-    blurb: "The front door: posture, live pulse, and every lens.",
+    blurb: "Copy the endpoint URL and review recent traffic.",
     chip: null,
   },
 ]);

@@ -1314,11 +1314,14 @@ button:disabled,
 }
 
 /* ============================================================
-   Login gate — the Vela constellation (login-scoped; dark-first)
+   Gateway sign-in
    ============================================================ */
 .login-page {
   position: relative;
   min-height: 100svh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.07fr) minmax(420px, 1fr);
   background-color: var(--color-bg);
   overflow: hidden;
   isolation: isolate;
@@ -1352,295 +1355,118 @@ button:disabled,
   --login-warn: #fbbf24;          /* dark lockout copy on the card 8.82:1 */
   --login-error-text: #f87171;    /* dark error copy on the card 5.32:1 */
 }
-/* Night-sky tint over the theme background. The cool radial is desaturated
-   slate — the sky itself, not a second brand hue — and replaces an earlier
-   purple radial that read as the default blue-purple night (R-01). The warm
-   radial is the single coral accent, deepened toward the horizon. */
-.login-page::before {
-  content: "";
+/* One cached landscape and one small moving layer. The original logo has
+   a black background, so its luminance provides the silhouette in both themes. */
+.vela-mark {
+  display: inline-block;
+  width: 2.5rem;
+  aspect-ratio: 1;
+  background: currentColor;
+  mask: url("/vela-mark.png") center / contain no-repeat;
+  mask-mode: luminance;
+}
+.login-landscape {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0 36px 36px 0;
+  background: var(--color-brand-900) url("/vela-shore.svg") center / 100% 100% no-repeat;
+}
+.login-brand {
   position: absolute;
-  inset: 0;
-  z-index: 0;
-  background:
-    radial-gradient(ellipse 90% 60% at 70% -10%, rgba(46, 124, 246, 0.16), transparent 60%),
-    radial-gradient(ellipse 70% 50% at 10% 110%, rgba(120, 140, 180, 0.12), transparent 60%),
-    radial-gradient(ellipse 50% 40% at 90% 90%, rgba(46, 124, 246, 0.07), transparent 55%),
-    linear-gradient(180deg, #0B1E33 0%, #12294A 100%);
+  top: clamp(20px, 5vh, 60px);
+  left: 7%;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  font-size: 1.65rem;
+  font-weight: 600;
+  letter-spacing: -.045em;
+  color: white;
 }
-html:not(.dark) .login-page::before {
-  background:
-    radial-gradient(ellipse 90% 60% at 70% -10%, rgba(46, 124, 246, 0.16), transparent 62%),
-    radial-gradient(ellipse 70% 50% at 8% 110%, rgba(46, 124, 246, 0.12), transparent 60%),
-    linear-gradient(180deg, #F5F9FF 0%, #EAF2FC 100%);
-}
-
-/* Celestial chart — concentric orbit rings and radial spokes, masked toward
-   the constellation. This replaces an earlier square graph-paper grid: the
-   motif is cartography of the sky, so the ruling curves and radiates from a
-   pole rather than ruling a page. (R-07: texture serves the product's own
-   visual identity, not a default pattern.) */
-.login-chart {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image:
-    repeating-radial-gradient(circle at 50% 42%, rgba(143, 211, 255, 0.6) 0 1px, transparent 1px 82px),
-    repeating-conic-gradient(from 0deg at 50% 42%, rgba(143, 211, 255, 0.5) 0 0.1deg, transparent 0.1deg 15deg);
-  opacity: 0.05;
-  mask-image: radial-gradient(ellipse 78% 66% at 50% 42%, black 22%, transparent 78%);
-  -webkit-mask-image: radial-gradient(ellipse 78% 66% at 50% 42%, black 22%, transparent 78%);
-}
-/* Aurora — two soft currents of light drifting across the sky. Cinematic
-   atmosphere, and the only large-scale colour movement on the page. */
-.login-aurora {
-  position: fixed;
-  inset: -20% -10%;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 42% 32% at 22% 26%, rgba(46, 124, 246, 0.17), transparent 70%),
-    radial-gradient(ellipse 40% 30% at 80% 72%, rgba(120, 140, 180, 0.15), transparent 70%);
-  animation: login-aurora-drift 26s ease-in-out infinite alternate;
-}
-/* ── The tide — the gate's water ─────────────────────────────────────────
-   Six seeded blobs merged by one goo filter into a single liquid silhouette.
-   The filter lives on a DECORATIVE layer ONLY: no control, no text and no
-   focus ring is ever a descendant of it. That boundary is this design's own
-   law (plan §3.1): a `filter: url()` whose reference does not resolve removes
-   the element and its subtree from rendering — on a call-to-action that would
-   be an unreachable gate — and one that does resolve sends every glyph edge
-   through an alpha threshold. Background water only. */
-.login-svg-defs {
+.login-wings {
   position: absolute;
-  width: 0;
-  height: 0;
-  /* NOT display:none: a display-none filter definition does not resolve in
-     every engine, and here that failure would be a blank stage. */
+  left: 50%;
+  top: 41.25%;
+  translate: -50% -50%;
+  width: min(45%, 34vh);
+  aspect-ratio: 1;
+  background: url("/vela-wings.svg") center / contain no-repeat;
+  animation: login-drift 6s ease-in-out infinite;
 }
-.login-tide {
-  /* `fixed`, matching .login-chart / .login-aurora / .login-horizon: the tide
-     rides the viewport, not the page box, so it never depends on the page's
-     own height and can never become a band. */
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  filter: url(#vela-goo);
-  /* The tide's opacity is a CONTRAST decision, not a mood. 0.50 dark /
-     0.35 light is the shallowest depth at which the worst-case composite
-     still clears the floors: computed at the brightest gradient stop
-     (brand-300 #8FD3FF) over the page ground, text-muted falls to a
-     3.48:1 LOWER BOUND dark / 2.99:1 light — bounds because the true
-     ground is the gradient's average, not its brightest stop. At the old
-     0.38/0.25 depth those bounds were 2.48 / 2.18, under every floor. */
-  opacity: 0.5;
-}
-html:not(.dark) .login-tide { opacity: 0.35; }
-.login-tide-blob {
+.login-ripple, .login-ripple::before {
   position: absolute;
-  display: block;
+  width: 22%;
+  height: 1.3%;
+  top: 68%;
+  left: 39%;
+  border: 1px solid white;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--color-brand-300), var(--color-brand-500) 55%, var(--color-brand-900));
-  will-change: transform;
-  /* Transform and opacity only, so the compositor moves the cached filter
-     result instead of re-running the blur chain per blob. */
-  animation: login-tide-a calc(var(--motion-dur-drift) * 1.6) ease-in-out infinite alternate;
+  animation: login-tide-a 5s ease-out infinite;
 }
-.login-tide-blob.tide-b {
+.login-ripple::before {
+  content: "";
+  inset: 0;
+  width: 100%;
+  height: 100%;
   animation-name: login-tide-b;
-  animation-duration: calc(var(--motion-dur-drift) * 1.9);
+}
+.login-spark {
+  position: absolute;
+  left: 62%;
+  top: 31%;
+  width: 2.5%;
+  aspect-ratio: .65;
+  background: white;
+  clip-path: polygon(50% 0,59% 42%,100% 50%,59% 58%,50% 100%,41% 58%,0 50%,41% 42%);
+  animation: login-twinkle 3s ease-in-out infinite;
+}
+.login-page[data-visible="false"] :is(.login-wings, .login-spark, .login-ripple),
+.login-page[data-visible="false"] .login-ripple::before { animation-play-state: paused; }
+@keyframes login-drift {
+  50% { transform: translateY(-4%) rotate(3deg) scaleX(.92); }
 }
 @keyframes login-tide-a {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(7%, -6%, 0) scale(1.14); }
+  from { transform: scale(.25); opacity: .8; }
+  to { transform: scale(1.6); opacity: 0; }
 }
 @keyframes login-tide-b {
-  from { transform: translate3d(0, 0, 0) scale(1.06); }
-  to { transform: translate3d(-6%, 7%, 0) scale(0.94); }
-}
-@keyframes login-aurora-drift {
-  from { transform: translate3d(-2%, 1%, 0) scale(1); }
-  to   { transform: translate3d(3%, -2%, 0) scale(1.08); }
-}
-/* Horizon — a warm arc rising from the foot of the gate, so the sky has a
-   sea beneath it. */
-.login-horizon {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 240px;
-  z-index: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse 68% 100% at 50% 128%, rgba(46, 124, 246, 0.22), transparent 70%);
-  mask-image: linear-gradient(to top, black, transparent);
-  -webkit-mask-image: linear-gradient(to top, black, transparent);
-}
-/* A single shooting star — the one flourish. It crosses rarely and slowly, so
-   the sky reads alive without demanding attention. */
-.login-shooting-star {
-  position: fixed;
-  top: 14%;
-  left: -12%;
-  width: 2px;
-  height: 2px;
-  border-radius: 9999px;
-  background: #ffffff;
-  box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.55);
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0;
-  animation: login-shoot 11s ease-in 5s infinite;
-}
-.login-shooting-star::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: 2px;
-  width: 140px;
-  height: 1px;
-  transform: translateY(-50%);
-  background: linear-gradient(to left, rgba(255, 255, 255, 0.7), transparent);
-}
-@keyframes login-shoot {
-  0%   { opacity: 0; transform: translate3d(0, 0, 0); }
-  3%   { opacity: 0.9; }
-  14%  { opacity: 0; transform: translate3d(72vw, 26vh, 0); }
-  100% { opacity: 0; transform: translate3d(72vw, 26vh, 0); }
-}
-
-/* Starfield — three drifting layers, twinkling at different rhythms */
-.login-stars { position: absolute; inset: -60px; z-index: 0; pointer-events: none; }
-.login-stars i {
-  position: absolute;
-  border-radius: 9999px;
-  background: #e8e6f0;
-  box-shadow: 0 0 6px rgba(232, 230, 240, 0.55);
-}
-html:not(.dark) .login-stars i {
-  background: rgba(120, 90, 35, 0.35);
-  box-shadow: 0 0 5px rgba(255, 233, 168, 0.25);
-}
-.login-stars.layer-1 { animation: login-drift 90s linear infinite alternate; }
-.login-stars.layer-2 { animation: login-drift 140s linear infinite alternate-reverse; }
-.login-stars.layer-3 { animation: login-drift 200s linear infinite alternate; }
-.login-stars.layer-1 i { width: 1.5px; height: 1.5px; animation: login-twinkle 3.4s ease-in-out infinite; }
-.login-stars.layer-2 i { width: 2px; height: 2px; animation: login-twinkle 5.2s ease-in-out infinite; }
-.login-stars.layer-3 i { width: 2.5px; height: 2.5px; animation: login-twinkle 7.1s ease-in-out infinite; }
-
-@keyframes login-drift {
-  from { transform: translate3d(0, 0, 0); }
-  to   { transform: translate3d(30px, 18px, 0); }
+  from { transform: scale(.45); opacity: 0; }
+  45% { opacity: .85; }
+  to { transform: scale(.8); opacity: 0; }
 }
 @keyframes login-twinkle {
-  0%, 100% { opacity: 0.25; }
-  50%      { opacity: 0.9; }
+  50% { transform: scale(.42) rotate(30deg); opacity: .15; }
 }
-
-/* Vela constellation — the sail of Argo, drawn once on arrival.
-   POSITIONED, not merely absolute: it previously carried `position: absolute`
-   with no offsets, so it stayed at its static-flow origin while leaving the
-   layout — the header and feature list then collapsed UP underneath it and the
-   coral sail-lines were drawn straight across the words (the "Two-State Layout"
-   defect: a panel with no berth). It now sits centred in its own reserved box,
-   clear of the copy above and below. */
-.login-constellation {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 0;
-  pointer-events: none;
+.login-console {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(18px, 4vh, 44px) clamp(28px, 5vw, 92px);
+  gap: 32px;
 }
-/* The constellation's berth — the panel that reserves its space in the flow so
-   the header above and the feature list below keep their distance. */
-.login-berth {
-  position: relative;
-  width: 100%;
-  height: 288px;
-  min-height: 288px;
+.login-card { width: min(100%, 370px); margin: auto; }
+.login-card h1 { font-size: clamp(1.9rem, 3vw, 2.6rem); font-weight: 600; letter-spacing: -.045em; line-height: 1.15; }
+.login-card form { gap: 20px; }
+.login-card .login-stagger { gap: 26px; }
+.login-card input { min-height: 50px; border-radius: 16px; }
+.login-card .btn-login { min-height: 50px; border-radius: 999px; }
+.login-card .btn-login:hover span:last-child { translate: 3px; }
+.login-card .btn-login span { transition: translate var(--motion-dur-quick) var(--motion-ease-out); }
+.login-crest { animation: login-crest-pulse 1.8s ease-in-out infinite; }
+@keyframes login-crest-pulse { 50% { opacity: .65; } }
+@media (max-width: 820px) {
+  .login-page { grid-template-columns: minmax(0,1fr); grid-template-rows: clamp(152px, 28svh, 300px) 1fr; }
+  .login-landscape { border-radius: 0 0 28px 28px; background-size: 100% 165%; background-position: center 35%; }
+  .login-wings { width: auto; height: 68%; top: 45%; }
+  .login-brand { top: 12px; left: 18px; font-size: 1.2rem; gap: .35rem; }
+  .login-brand .vela-mark { width: 30px; }
+  .login-ripple { display: none; }
+  .login-console { padding: 10px max(22px, 6vw) 18px; gap: 20px; }
 }
-.login-constellation .sail-lines { overflow: visible; }
-.login-constellation .sail-lines path {
-  fill: none;
-  stroke: rgba(143, 211, 255, 0.5);
-  stroke-width: 1.2;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: login-draw 2.6s ease-out forwards;
-  animation-delay: 0.4s;
+@media (max-height: 520px) and (max-width: 820px) {
+  .login-page { grid-template-rows: 68px 1fr; }
+  .login-wings, .login-spark { display: none; }
 }
-html:not(.dark) .login-constellation .sail-lines path {
-  stroke: rgba(46, 124, 246, 0.4);
-}
-.login-constellation .star {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  border-radius: 9999px;
-  background: #FFE9A8;
-  opacity: 0;
-  animation: login-star-in 0.6s ease-out forwards;
-}
-html:not(.dark) .login-constellation .star { background: #B8860B; }
-.login-constellation .star.bright {
-  background: #FFE9A8;
-  box-shadow:
-    0 0 8px rgba(255, 233, 168, 0.9),
-    0 0 22px rgba(255, 233, 168, 0.45);
-}
-html:not(.dark) .login-constellation .star.bright {
-  background: #D4A017;
-  box-shadow:
-    0 0 8px rgba(46, 124, 246, 0.5),
-    0 0 22px rgba(46, 124, 246, 0.25);
-}
-@keyframes login-star-in {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
-  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-}
-@keyframes login-draw {
-  to { stroke-dashoffset: 0; }
-}
-
-/* Glass card */
-.login-card {
-  position: relative;
-  border-radius: 18px;
-  border: 1px solid rgba(143, 211, 255, 0.18);
-  background: linear-gradient(175deg, rgba(18, 41, 74, 0.72), rgba(11, 30, 51, 0.6));
-  backdrop-filter: blur(18px) saturate(1.2);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
-    0 24px 64px -16px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(0, 0, 0, 0.25);
-  animation: login-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-html:not(.dark) .login-card {
-  border-color: rgba(46, 124, 246, 0.2);
-  background: linear-gradient(175deg, rgba(255, 255, 255, 0.8), rgba(245, 249, 255, 0.7));
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
-    0 24px 64px -16px rgba(160, 90, 60, 0.25),
-    0 1px 3px rgba(46, 124, 246, 0.08);
-}
-@keyframes login-rise {
-  from { opacity: 0; transform: translateY(18px) scale(0.985); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-/* Crest halo */
-.login-crest {
-  filter: drop-shadow(0 0 18px rgba(46, 124, 246, 0.45));
-  animation: login-crest-pulse 4s ease-in-out infinite;
-}
-@keyframes login-crest-pulse {
-  0%, 100% { filter: drop-shadow(0 0 14px rgba(46, 124, 246, 0.35)); }
-  50%      { filter: drop-shadow(0 0 26px rgba(46, 124, 246, 0.6)); }
-}
-
 /* Password eye button */
 .login-eye {
   position: absolute;
@@ -1700,11 +1526,13 @@ html:not(.dark) .login-card {
   position: absolute;
   border-radius: 9999px;
   border: 1px solid rgba(46, 124, 246, 0.5);
-  animation: login-ring-out 1.2s ease-out infinite;
+  width: 90px;
+  height: 90px;
+  animation: login-ring-out var(--motion-dur-base) ease-out forwards;
 }
 @keyframes login-ring-out {
-  from { width: 60px; height: 60px; opacity: 0.8; }
-  to   { width: 340px; height: 340px; opacity: 0; }
+  from { transform: scale(.6); opacity: .8; }
+  to   { transform: scale(2.4); opacity: 0; }
 }
 
 /* Attempts meter — five segments, spent ones glow amber */
@@ -1801,36 +1629,6 @@ html:not(.dark) .login-status-dot.ok { background: #047857; }
 }
 .login-page .relative:focus-within .login-glow {
   width: 100%;
-  opacity: 1;
-}
-/* ── The gate's drop — the button swells ────────────────────────────────
-   No wrapper and no SVG filter on the control: the halo is the Button's own
-   ::before, so its label, its icon ligature and its focus ring are never
-   inside a filter (plan §3.3 — the refutation's A2). `isolation: isolate`
-   makes the button its own stacking context, which is what lets the halo ride
-   BEHIND the opaque fill and show only where it bleeds past the button's box:
-   the swell below and around the gate. A CSS blur function degrades by doing
-   nothing; it never removes the element. */
-.login-page .btn-login {
-  position: relative;
-  isolation: isolate;
-}
-.login-page .btn-login::before {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(135deg, var(--color-brand-300), var(--color-brand-500) 55%, var(--color-brand-700));
-  filter: blur(10px);
-  opacity: 0.45;
-  transition:
-    transform var(--motion-dur-base) var(--motion-ease-out),
-    opacity var(--motion-dur-base) var(--motion-ease-out);
-}
-.login-page .btn-login:hover:not(:disabled)::before,
-.login-page .btn-login:focus-visible::before {
-  transform: scale(1.03, 1.32);
   opacity: 1;
 }
 .login-eyebrow { color: var(--login-eyebrow); }

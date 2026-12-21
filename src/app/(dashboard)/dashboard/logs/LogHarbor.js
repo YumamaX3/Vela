@@ -103,7 +103,7 @@ export default function LogHarbor() {
       <div
         role="tablist"
         aria-label={translate("Log streams")}
-        className="flex flex-wrap items-stretch gap-2 rounded-[14px] border border-border-subtle bg-surface p-2 shadow-[var(--shadow-soft)]"
+        className="grid grid-cols-2 gap-2 rounded-[14px] border border-border-subtle bg-surface p-2 shadow-[var(--shadow-soft)] lg:grid-cols-4"
       >
         {STREAMS.map((s) => {
           const on = s.key === tab;

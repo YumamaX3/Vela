@@ -30,17 +30,31 @@ export default function FleetStatusPanel({ providerId, proxyPools }) {
 
   const getStatusBadge = (score, unfitReason) => {
     if (unfitReason) {
-      return <Badge color="red" label={`Unfit: ${unfitReason}`} />;
+      return <Badge variant="error" size="sm">Unfit: {unfitReason}</Badge>;
     }
-    if (score >= 0.7) return <Badge color="green" label="Fit" />;
-    if (score >= 0.4) return <Badge color="yellow" label="Caution" />;
-    return <Badge color="red" label="Poor" />;
+    if (score >= 0.7) return <Badge variant="success" size="sm">Fit</Badge>;
+    if (score >= 0.4) return <Badge variant="warning" size="sm">Caution</Badge>;
+    return <Badge variant="error" size="sm">Poor</Badge>;
   };
 
-  if (loading || fitnessData.length === 0) {
+  if (loading) {
     return (
       <Card title="Fleet Status" subtitle="Loading fitness data...">
-        <p className="text-sm text-gray-500">No pools bound to this provider</p>
+        <div className="space-y-2">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-12 animate-pulse rounded bg-surface-2" />
+          ))}
+        </div>
+      </Card>
+    );
+  }
+
+  if (fitnessData.length === 0) {
+    return (
+      <Card title="Fleet Status" subtitle="No proxy pools bound">
+        <p className="text-sm text-text-muted">
+          Bind a proxy pool to this provider to see its live fitness here.
+        </p>
       </Card>
     );
   }
@@ -49,10 +63,10 @@ export default function FleetStatusPanel({ providerId, proxyPools }) {
     <Card title="Fleet Status" subtitle={`Real-time fitness for ${providerId}`}>
       <div className="space-y-2">
         {fitnessData.map((f) => (
-          <div key={`${f.poolId}|${f.provider}`} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+          <div key={`${f.poolId}|${f.provider}`} className="flex items-center justify-between p-2 bg-surface-2 rounded">
             <div>
               <p className="font-medium text-sm">{f.poolId}</p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-text-muted">
                 Score: {(f.score * 100).toFixed(0)}% |
                 Success: {f.successCount} | Fail: {f.failureCount}
               </p>

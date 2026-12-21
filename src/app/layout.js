@@ -126,8 +126,8 @@ export const metadata = {
   title: "Vela — AI Gateway",
   description: "One endpoint for all your AI providers. Manage keys, monitor usage, and scale effortlessly.",
   icons: {
-    icon: "/favicon.svg",
-    apple: "/apple-icon.png",
+    icon: "/vela-mark.png",
+    apple: "/vela-mark.png",
   },
 };
 

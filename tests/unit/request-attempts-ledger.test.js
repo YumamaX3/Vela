@@ -143,7 +143,7 @@ describe("requestAttempts ledger", () => {
 
   it("(d) flooding past capacity never throws and loses no attempt", async () => {
     const { writes, getAdapter } = fakeHarbor();
-    const ledger = createRequestLedger({ getAdapter, dialect: "sqlite", flushMs: 60_000, maxBuffered: 3 });
+    const ledger = createRequestLedger({ adapterProvider: getAdapter, dialect: "sqlite", flushMs: 60_000, maxBuffered: 3 });
 
     expect(() => {
       for (let i = 0; i < 12; i++) ledger.append({ requestId: `flood-${i}`, status: "PENDING" });
@@ -161,7 +161,7 @@ describe("requestAttempts ledger", () => {
 
   it("(e) a throwing harbor never breaks the caller — flush resolves and requeues", async () => {
     const unreachable = createRequestLedger({
-      getAdapter: fakeHarbor({ failGet: true }).getAdapter, dialect: "sqlite", flushMs: 60_000,
+      adapterProvider: fakeHarbor({ failGet: true }).getAdapter, dialect: "sqlite", flushMs: 60_000,
     });
     unreachable.append({ requestId: "r-down", status: "PENDING" });
     await expect(unreachable.flush()).resolves.toBeUndefined();
@@ -169,7 +169,7 @@ describe("requestAttempts ledger", () => {
     unreachable.stop();
 
     const refusing = createRequestLedger({
-      getAdapter: fakeHarbor({ failRun: true }).getAdapter, dialect: "mysql", flushMs: 60_000,
+      adapterProvider: fakeHarbor({ failRun: true }).getAdapter, dialect: "mysql", flushMs: 60_000,
     });
     refusing.append({ requestId: "r-refused", status: "FAILED 500" });
     await expect(refusing.flush()).resolves.toBeUndefined();
@@ -179,7 +179,7 @@ describe("requestAttempts ledger", () => {
 
   it("(f) flushNow drains deterministically and chunked writes land in one drain", async () => {
     const { writes, getAdapter } = fakeHarbor();
-    const ledger = createRequestLedger({ getAdapter, dialect: "sqlite", flushMs: 60_000 });
+    const ledger = createRequestLedger({ adapterProvider: getAdapter, dialect: "sqlite", flushMs: 60_000 });
 
     ledger.append({ requestId: "d-1", status: "PENDING" });
     ledger.append({ requestId: "d-2", status: "BLOCKED 400" });

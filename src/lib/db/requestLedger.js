@@ -140,13 +140,13 @@ const rowParams = (e) => [
 
 /** One buffered ledger bound to one harbor (sqlite or mysql). */
 export function createRequestLedger({
-  getAdapter,
+  adapterProvider,
   dialect = "sqlite",
   flushMs = LEDGER_FLUSH_MS,
   maxBuffered = LEDGER_MAX_BUFFERED,
   maxWriteAttempts = LEDGER_MAX_WRITE_ATTEMPTS,
 } = {}) {
-  if (typeof getAdapter !== "function") throw new Error("[requestLedger] getAdapter is required");
+  if (typeof adapterProvider !== "function") throw new Error("[requestLedger] adapterProvider is required");
   const upsertSql = UPSERT[dialect];
   if (!upsertSql) throw new Error(`[requestLedger] unknown dialect "${dialect}"`);
 
@@ -186,7 +186,7 @@ export function createRequestLedger({
     inFlight = (async () => {
       let db;
       try {
-        db = await getAdapter();
+        db = await adapterProvider();
       } catch {
         requeue(batch);
         return;

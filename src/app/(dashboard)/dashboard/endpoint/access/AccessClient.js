@@ -1,27 +1,16 @@
 "use client";
-// AccessClient — the Access shore: the three addresses the harbor answers on
-// (Local, Cloudflare Tunnel, Tailscale), each with its own reachability posture.
-// The old `?tab=access`, now a URL (§3.1 · W3).
-//
-// The subject is the moved EndpointCard, VERBATIM (R-31): same rows, same
-// ceremonies, same reachability law. What changed is only its address and the
-// frame around it — the subject now reads the store through the facade, so
-// walking to another shore and back never re-reads the transports.
-//
-// The one law the separation forced onto the body: the security warning's
-// `#require-api-key` action pointed at an anchor that lived on this page. The
-// anchor now lives on the Keys shore, so the action names the real address
-// (`/dashboard/endpoint/keys#require-api-key`) instead of a hash that scrolls
-// to nothing.
+
 import { Card, Button, Input, Toggle } from "@/shared/components";
 import { translate } from "@/i18n/runtime";
 import SecurityWarning from "../components/endpoint/SecurityWarning";
 import Tooltip from "../components/endpoint/Tooltip";
+import BaseAddress from "../components/BaseAddress";
 import EndpointShore from "../components/EndpointShore";
-import { useEndpointFacade } from "../hooks/useEndpointFacade";
+import styles from "../components/Endpoint.module.css";
+import { useEndpoint } from "../EndpointProvider";
 
 export default function AccessClient() {
-  const c = useEndpointFacade();
+  const c = useEndpoint();
   const {
     baseUrl,
     clearUserAuth,
@@ -74,9 +63,7 @@ export default function AccessClient() {
 
   return (
     <EndpointShore
-      title="Access"
-      subtitle="The three addresses this gateway answers on — and what each transport is reachable on right now."
-      icon="lan"
+      section="access"
       error={c.error}
       onRetry={c.reload}
       loading={c.loading}
@@ -270,7 +257,6 @@ export default function AccessClient() {
                   }
                   handleOpenTsModal();
                 }}
-                className="bg-linear-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white!"
               >
                 {translate("Enable")}
               </Button>

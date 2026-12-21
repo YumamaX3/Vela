@@ -1,106 +1,51 @@
-"use client";
-import { useRouter } from "next/navigation";
-import Navigation from "./components/Navigation";
-import HeroSection from "./components/HeroSection";
-import FlowAnimation from "./components/FlowAnimation";
-import HowItWorks from "./components/HowItWorks";
-import Features from "./components/Features";
-import GetStarted from "./components/GetStarted";
-import Footer from "./components/Footer";
+import Link from "next/link";
+import styles from "./landing.module.css";
+import InstallCommand from "./InstallCommand";
+
+const features = [
+  ["01", "One endpoint", "Connect your tools to an OpenAI-compatible API and route requests through Vela."],
+  ["02", "Flexible routing", "Configure model combinations and fallback rules for your providers."],
+  ["03", "Credentials in one place", "Manage provider accounts, OAuth connections, and API keys from the dashboard."],
+  ["04", "See your usage", "Explore request activity, token usage, and costs across your connections."],
+  ["05", "Works with your tools", "Connect compatible clients, including Claude Code, Codex, Cline, and Cursor."],
+  ["06", "Built for control", "Set key permissions and limits, and keep an eye on gateway health."],
+];
 
 export default function LandingPage() {
-  const router = useRouter();
   return (
-    <div className="relative text-white font-sans overflow-x-hidden antialiased selection:bg-[#f97815] selection:text-white">
-      {/* Animated Background */}
-      <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none bg-[#181411]">
-        {/* Grid pattern */}
-        <div className="absolute inset-0 opacity-[0.06]" style={{
-          backgroundImage: `linear-gradient(to right, #f97815 1px, transparent 1px), linear-gradient(to bottom, #f97815 1px, transparent 1px)`,
-          backgroundSize: '50px 50px'
-        }}></div>
-        
-        {/* Animated gradient orbs */}
-        <div className="absolute top-0 left-1/4 w-[700px] h-[700px] bg-[#f97815]/12 rounded-full blur-[130px] animate-blob"></div>
-        <div className="absolute top-1/3 right-1/4 w-[600px] h-[600px] bg-purple-500/10 rounded-full blur-[130px] animate-blob" style={{ animationDelay: '2s', animationDuration: '22s' }}></div>
-        <div className="absolute bottom-0 left-1/2 w-[650px] h-[650px] bg-blue-500/8 rounded-full blur-[130px] animate-blob" style={{ animationDelay: '4s', animationDuration: '25s' }}></div>
-        
-        {/* Vignette effect */}
-        <div className="absolute inset-0" style={{
-          background: 'radial-gradient(circle at center, transparent 0%, rgba(24, 20, 17, 0.4) 100%)'
-        }}></div>
-      </div>
-
-      <div className="relative z-10">
-        <Navigation />
-        
-        <main>
-          {/* Hero with Flow Animation */}
-          <div className="relative">
-          <HeroSection />
-          <div className="flex justify-center pb-20">
-            <FlowAnimation />
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <nav className={styles.nav} aria-label="Main navigation">
+          <Link href="/" className={styles.brand}><span className={`vela-mark ${styles.mark}`} aria-hidden="true" />Vela</Link>
+          <div className={styles.navLinks}><a href="#how-it-works">How it works</a><a href="#features">Features</a><a href="https://github.com/YumamaX3/Vela#readme">Documentation</a></div>
+          <Link href="/dashboard" className={styles.navButton}>Open dashboard <span aria-hidden="true">↗</span></Link>
+        </nav>
+      </header>
+      <main>
+        <section className={styles.hero}>
+          <div className={styles.heroCopy}>
+            <p className={styles.eyebrow}><span /> YOUR AI GATEWAY</p>
+            <h1>One clear path<br /><em>to your AI.</em></h1>
+            <p className={styles.intro}>Bring your providers, models, and tools together behind one endpoint. Vela gives you a calmer way to connect, route, and understand your AI traffic.</p>
+            <div className={styles.actions}><Link className={styles.primary} href="/dashboard">Open dashboard <span aria-hidden="true">→</span></Link><a className={styles.secondary} href="https://github.com/YumamaX3/Vela#readme">Explore documentation <span aria-hidden="true">↗</span></a></div>
+            <p className={styles.heroNote}>OPEN SOURCE <span>·</span> OPENAI-COMPATIBLE <span>·</span> SELF-HOSTED</p>
           </div>
-        </div>
-        
-        <GetStarted />
-        <HowItWorks />
-        <Features />
-        
-        {/* CTA Section */}
-        <section className="py-32 px-6 relative overflow-hidden">
-          <div className="absolute inset-0 bg-linear-to-t from-[#f97815]/5 to-transparent pointer-events-none"></div>
-          <div className="max-w-4xl mx-auto text-center relative z-10">
-            <h2 className="text-4xl md:text-5xl font-black mb-6">Ready to Simplify Your AI Infrastructure?</h2>
-            <p className="text-xl text-gray-400 mb-10 max-w-2xl mx-auto">
-              Join developers who are streamlining their AI integrations with Vela. Open source and free to start.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <button 
-                onClick={() => router.push("/dashboard")}
-                className="w-full sm:w-auto h-14 px-10 rounded-lg bg-[#f97815] hover:bg-[#e0650a] text-[#181411] text-lg font-bold motion-control shadow-[0_0_20px_rgba(249,120,21,0.5)]"
-              >
-                Start Free
-              </button>
-              <button 
-                onClick={() => window.open("https://github.com/YumamaX3/Vela#readme", "_blank")}
-                className="w-full sm:w-auto h-14 px-10 rounded-lg border border-[#3a2f27] hover:bg-[#23180f] text-white text-lg font-bold motion-control"
-              >
-                Read Documentation
-              </button>
-            </div>
+          <div className={styles.heroArt} aria-hidden="true"><div className={styles.orbit} /><div className={styles.wings} /><div className={styles.artCaption}><span>ONE ENDPOINT</span><strong>Many possibilities.</strong></div></div>
+        </section>
+        <section className={styles.flowSection} id="how-it-works">
+          <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>A SIMPLER FLOW</p><h2>Everything finds its way.</h2></div><p>Keep your favorite tools and providers. Vela brings the connections together.</p></div>
+          <div className={styles.flow}>
+            <article><span>01 / CONNECT</span><h3>Your tools</h3><p>Point compatible clients and SDKs to your Vela endpoint.</p></article>
+            <article><span>02 / ROUTE</span><h3>Vela gateway</h3><p>Choose models, manage access, and configure fallback behavior.</p></article>
+            <article><span>03 / RESPOND</span><h3>Your providers</h3><p>Send requests to the provider connections you have configured.</p></article>
           </div>
         </section>
-        </main>
-        
-        <Footer />
-      </div>
-      
-      {/* Global styles for keyframes */}
-      <style jsx global>{`
-        @keyframes float {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-10px); }
-        }
-        @keyframes dash {
-          to { stroke-dashoffset: -20; }
-        }
-        @keyframes blob {
-          0%, 100% { 
-            transform: translate(0, 0) scale(1);
-          }
-          33% { 
-            transform: translate(30px, -50px) scale(1.1);
-          }
-          66% { 
-            transform: translate(-20px, 20px) scale(0.9);
-          }
-        }
-        .animate-blob {
-          animation: blob 20s ease-in-out infinite;
-        }
-      `}</style>
+        <section className={styles.features} id="features"><div className={styles.sectionHeading}><div><p className={styles.eyebrow}>MADE FOR CLARITY</p><h2>More room to build.</h2></div><p>The essentials for managing AI connections, gathered in one place.</p></div><div className={styles.featureGrid}>{features.map(([number, title, description]) => <article key={number}><span>{number}</span><h3>{title}</h3><p>{description}</p></article>)}</div></section>
+        <section className={styles.cta}><div><p className={styles.eyebrow}>READY WHEN YOU ARE</p><h2>Make space for<br />what comes next.</h2><p>Install the CLI, connect a provider, and start building.</p><InstallCommand /><div className={styles.actions}><Link href="/dashboard" className={styles.primary}>Open dashboard <span aria-hidden="true">→</span></Link><a href="https://github.com/YumamaX3/Vela#readme" className={styles.secondary}>Setup guide <span aria-hidden="true">↗</span></a></div></div></section>
+      </main>
+      <footer className={styles.footer}><div className={styles.brand}><span className={`vela-mark ${styles.mark}`} aria-hidden="true" />Vela</div><p>One gateway. A clearer view.</p><div><a href="https://github.com/YumamaX3/Vela">GitHub</a><a href="https://github.com/YumamaX3/Vela#readme">Documentation</a><a href="https://github.com/YumamaX3/Vela/blob/main/LICENSE">License</a></div></footer>
     </div>
   );
 }
+
 

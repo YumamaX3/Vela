@@ -145,7 +145,7 @@ export default function DefaultToolCard({ toolId, tool, isExpanded, onToggle, ba
   };
 
   const renderGuideSteps = () => {
-    if (!tool.guideSteps) return <p className="text-text-muted text-sm">Coming soon...</p>;
+    if (!tool.guideSteps) return <p className="text-text-muted text-sm">A setup guide for this tool is not written yet. Use the manual configuration section below.</p>;
 
     return (
       <div className="flex flex-col gap-4">

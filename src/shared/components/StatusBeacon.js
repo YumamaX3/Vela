@@ -1,57 +1,24 @@
 "use client";
 
-// StatusBeacon — the mast's live instrument.
-//
-// Polls /api/version (server answers stale-while-revalidate in ~0ms, cached 1h
-// per process) and renders a compact status chip in the header:
-//   · ok   → green breathing dot + current version (e.g. "v0.9.59")
-//   · update available → coral glowing dot + "v0.9.59 → v0.9.60" + a link
-//     straight to the release notes on GitHub
-//   · unreachable → amber dot, "offline" — honest, not hidden
-//
-// Fail-open everywhere: any fetch error or unexpected shape renders the
-// neutral state (just the green dot, no version text) rather than a crash.
-// The happy-dom layout test stubs fetch to `{}`; every field is optional
-// and the component renders fine with nothing.
-
-import { useEffect, useState } from "react";
+import { useGatewayState } from "./layouts/GatewayState";
 import PropTypes from "prop-types";
 
 export default function StatusBeacon({ className = "" }) {
-  const [info, setInfo] = useState(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    let timer = null;
-
-    async function probe() {
-      try {
-        const res = await fetch("/api/version", { cache: "no-store" });
-        if (!res.ok) throw new Error(`status ${res.status}`);
-        const data = await res.json();
-        if (!cancelled) setInfo({
-          current: typeof data?.currentVersion === "string" ? data.currentVersion : null,
-          latest: typeof data?.latestVersion === "string" ? data.latestVersion : null,
-          hasUpdate: !!data?.hasUpdate,
-        });
-      } catch {
-        if (!cancelled) setInfo({ current: null, latest: null, hasUpdate: false, offline: true });
-        if (!cancelled) timer = setTimeout(probe, 30000);
-      }
-    }
-
-    probe();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { version } = useGatewayState();
+  if (!version) return null;
+  const info = {
+    current: version.currentVersion,
+    latest: version.latestVersion,
+    hasUpdate: version.hasUpdate,
+    offline: version.offline,
+  };
 
   // The dot's color/glow class — the instrument's truth at a glance.
   const dotClass = info?.offline
     ? "bg-warning/80"
     : info?.hasUpdate
-      ? "bg-primary mast-beacon-call"
-      : "bg-success mast-beacon-dot";
+      ? "bg-primary"
+      : "bg-success";
 
   const label = info?.hasUpdate && info.current && info.latest
     ? `${info.current} → ${info.latest}`

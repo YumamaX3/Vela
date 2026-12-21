@@ -186,7 +186,7 @@ export default function MitmToolCard({
               <p>Toggle DNS to redirect {tool.name} traffic through Vela via MITM.</p>
               {!dnsActive && (
                 <p className="text-amber-600 text-3xs mt-1">
-                  ⚠️ Enable DNS to edit model mappings
+                  Enable DNS to edit model mappings
                 </p>
               )}
             </div>

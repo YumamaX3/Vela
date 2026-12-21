@@ -1,0 +1,26 @@
+// Gate 5 adversarial challenge — galbrena attacks the frame
+const VERDICT_SCHEMA = {type:'object',properties:{decision:{type:'string'},verdict:{type:'string',enum:['ACCEPT','REVISE','REJECT']},weaknesses:{type:'array',items:{type:'string'}},confirmed:{type:'boolean'}},required:['decision','verdict','confirmed']};
+
+const decision = {
+  problemStatement: "Vela v1.2.71 fully carried 9router v0.5.116 (delta 0) but holds ~60 verified unfetched feature/fix rows across four sibling currents (mibp 75-row register; 9router-pro register 13 absent + 20 partial; AMRouter 4 stragglers; SRouter 10 behavior ports), three proven in-house defects (appendRequestLog no-op; capacityAdapter cuts tool-call pairs and trims under-budget histories; unbounded upstream concurrency), and no multi-tenant surface.",
+  howMightWe: "How might Vela absorb every verified delta from all five upstream/sibling currents in Vela's own dialect, wave-sequenced by shared seams, with zero new test failures against the Wave-0 baseline and stability winning every tie against features?",
+  successCriteria: [
+    "SC1: every PORT row from the four registers lands in Vela dialect OR is recorded as a named carry-gap in the changelog — zero silent drops",
+    "SC2: the three in-house defects fixed with regression tests (failed-request ledger live; pair-safe capacity cut + skip-trim-when-fits; global concurrency cap 429)",
+    "SC3: tenant portal landed per the Star's amended charter — users table, ownerUserId on keys, owner_enabled enforcement in keyGate, throttled /portal login, tenant-scoped logs, admin /v1/users API",
+    "SC4: automation suite ported on Vela's browserPool + zcode-captcha (Genspark signup+quota, Grok automation, CF Workers signup) — not AM's brittle walls",
+    "SC5: SRouter gateway behaviors ported — Claude pairing guard (whitespace delta never opens text block under open tool_use), SSE keep-alive comment frames, bare gemini-3.7/3.6-flash tiered stems, gzip DB export + magic-byte import",
+    "SC6: zero NEW failing tests vs Wave-0 baseline; eslint 0 errors on touched files; npm run build green with BUILD_ID; npm audit advisories named",
+    "SC7: registry census re-derived from generate-registry-index.mjs; version seal per covenant (bump+lockfile together, themed CHANGELOG, annotated tag); push/GHCR only on the Star's word",
+    "SC8: 9router-pro register bookkeeping closed — rows reclassified LANDED/STILL-OPEN/OBSOLETE with the landed-by-release evidence cited"
+  ],
+  scopeBounds: "vans certified fully mined (no ports); 9router-go origin unfound — carry integrity re-verified only, drift named unmeasurable; Rust/SQLite stack rows REJECT; rebrand rows REJECT; mibp rows already NATIVE are re-verified not re-ported."
+};
+
+const prompt = `Adversarially challenge this DESIGN FRAME for a multi-upstream port campaign into Vela (a heavily diverged Next.js/Node AI-gateway fork of decolua/9router; repo at C:/Users/navis/Documents/My Project/Ai Gateway/Vela; you have bash/read/grep). Attack: (1) is the problem statement single-sentence sharp or does it blur? (2) are the success criteria CHECKABLE — could a stranger verify each without asking the author? (3) hidden dependencies or sequencing landmines in the frame itself (e.g. tenant portal touching keyGate while capacity adapter also touches chat paths; automation suite's legal/ban risk vs 'stability wins ties'); (4) is a stronger framing missed — e.g. should this be framed as 'delta carry + defect mend' instead of 'feature port'? (5) does any criterion quietly contradict 'stability wins ties'? Default to REVISE if uncertain. You MAY spot-check the tree (e.g. src/lib/db/migrations/017-auth-users.js header comment, open-sse/services/capacityAdapter.js:143-155, appendRequestLog in src/lib/db/repos/sqlite/usageRepo.js) to confirm the frame's factual claims. Return ONLY JSON: {"decision": "...", "verdict": "ACCEPT|REVISE|REJECT", "weaknesses": ["..."], "confirmed": true/false}`;
+
+const run = async () => {
+  const r = await agent(prompt, {agentType: 'galbrena', schema: VERDICT_SCHEMA});
+  return r;
+};
+console.log(JSON.stringify(await run(), null, 1).slice(0, 6000));

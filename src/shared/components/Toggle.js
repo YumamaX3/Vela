@@ -44,18 +44,19 @@ export default function Toggle({
         disabled={disabled}
         onClick={handleClick}
         className={cn(
-          "relative inline-flex shrink-0 cursor-pointer rounded-full",
+          "vela-switch relative inline-flex shrink-0 cursor-pointer rounded-full",
           "motion-control",
           "focus:outline-none focus:ring-2 focus:ring-brand-500/30",
-          checked ? "bg-brand-500" : "bg-surface-3",
+          checked ? "bg-brand-600" : "bg-surface-3 ring-1 ring-inset ring-border-strong",
           sizes[size].track,
           disabled && "cursor-not-allowed"
         )}
       >
         <span
           className={cn(
-            "pointer-events-none inline-block rounded-full bg-white shadow-sm",
+            "pointer-events-none inline-block rounded-full",
             "transform motion-control",
+            checked ? "bg-white shadow-sm" : "bg-text-muted scale-75",
             checked ? sizes[size].translate : "translate-x-0.5",
             sizes[size].thumb,
             "mt-0.5"

@@ -163,8 +163,6 @@ function CommandDeck({ base, onProbe }) {
 
   return (
     <section className="rounded-[14px] border border-brand-500/25 bg-surface shadow-[var(--shadow-soft)] overflow-hidden">
-      {/* Hairline gradient — the deck's signature */}
-      <div className="h-[3px] bg-gradient-to-r from-brand-600 via-brand-400 to-transparent" />
 
       <div className="p-6 space-y-5">
         <div className="flex items-start justify-between gap-3 flex-wrap">

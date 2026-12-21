@@ -1064,7 +1064,7 @@ function formatLogDate(date = new Date()) {
 
 // W2 — the durable request ledger. One buffered instance per harbor; the
 // flusher owns the write timer, so the request path only enqueues.
-const requestLedger = createRequestLedger({ getAdapter: () => getMysqlAdapter(), dialect: "mysql" });
+const requestLedger = createRequestLedger({ adapterProvider: () => getMysqlAdapter(), dialect: "mysql" });
 
 // W2 — append to the durable request ledger (coalesced PENDING+terminal, one
 // row per attempt). Fire-and-forget: the buffered flusher owns the write.

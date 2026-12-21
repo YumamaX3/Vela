@@ -56,24 +56,25 @@ export default function KeyTable({ deck }) {
                 title={translate("Select every key currently visible")}
               />
             </th>
-            {HEAD.map((col) => (
-              <th key={col.id} className="py-2 pr-3 text-2xs uppercase tracking-wide text-text-muted font-semibold whitespace-nowrap">
-                <button
-                  onClick={() => {
-                    if (["name", "requests", "tokens", "cost", "lastUsed"].includes(col.id)) {
-                      setSortKey(col.id);
-                    }
-                  }}
-                  className={`inline-flex items-center gap-1 motion-control ${
-                    ["name", "requests", "tokens", "cost", "lastUsed"].includes(col.id) ? "hover:text-primary" : "cursor-default"
-                  }`}
-                  title={["name", "requests", "tokens", "cost", "lastUsed"].includes(col.id) ? translate("Sort by this column") : undefined}
-                >
-                  {translate(col.label)}
-                  {sortArrow(col.id)}
-                </button>
-              </th>
-            ))}
+            {HEAD.map((col) => {
+              const sortable = ["name", "requests", "tokens", "cost", "lastUsed"].includes(col.id);
+              return (
+                <th key={col.id} className="py-2 pr-3 text-2xs uppercase tracking-wide text-text-muted font-semibold whitespace-nowrap">
+                  {sortable ? (
+                    <button
+                      onClick={() => setSortKey(col.id)}
+                      className="inline-flex items-center gap-1 motion-control hover:text-primary"
+                      title={translate("Sort by this column")}
+                    >
+                      {translate(col.label)}
+                      {sortArrow(col.id)}
+                    </button>
+                  ) : (
+                    translate(col.label)
+                  )}
+                </th>
+              );
+            })}
             <th className="py-2 text-2xs uppercase tracking-wide text-text-muted font-semibold text-right">
               {translate("Actions")}
             </th>

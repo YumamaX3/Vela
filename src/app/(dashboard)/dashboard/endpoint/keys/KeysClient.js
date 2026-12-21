@@ -1,19 +1,5 @@
 "use client";
-// KeysClient — the Keys shore: the fleet itself, minted, filed, scoped, capped,
-// paused and revoked (sealed plan §3.1 · W3).
-//
-// WHAT MOVED: the composition the old KeysCard held — the masthead (with the
-// `#require-api-key` anchor the deep link resolves through), the fleet pulse,
-// the rail, the toolbar, the two lenses, the drawer and the import ceremony.
-// VERBATIM (R-31): same furniture, same deck, same expressions. What changed is
-// the address and the frame around it.
-//
-// WHAT IS NEW (the plan's two Keys features):
-//   · the quick-actions bar is now ALWAYS MOUNTED — when nothing is selected it
-//     offers the fleet-level acts, when a selection exists it shows the
-//     per-selection acts. One bar, two modes, no second fetch path.
-//   · the per-key activity chart reads the stacked usage seam over the same
-//     window the deck measures over, with the honest empty state the law names.
+
 import BulkActionBar from "../components/keys/BulkActionBar";
 import KeyCard from "../components/keys/KeyCard";
 import KeyDetailDrawer from "../components/keys/KeyDetailDrawer";
@@ -24,10 +10,11 @@ import KeyTable from "../components/keys/KeyTable";
 import KeyToolbar from "../components/keys/KeyToolbar";
 import KeysMasthead from "../components/keys/KeysMasthead";
 import EndpointShore from "../components/EndpointShore";
+import styles from "../components/Endpoint.module.css";
 import KeyActivityChart from "../components/keys/KeyActivityChart";
 import { Button, Card } from "@/shared/components";
 import { translate } from "@/i18n/runtime";
-import { useEndpointFacade } from "../hooks/useEndpointFacade";
+import { useEndpoint } from "../EndpointProvider";
 import useKeyDeck from "../hooks/useKeyDeck";
 
 const NOTICE_TONE = {
@@ -37,7 +24,7 @@ const NOTICE_TONE = {
 };
 
 export default function KeysClient() {
-  const c = useEndpointFacade();
+  const c = useEndpoint();
   const deck = useKeyDeck(c);
   const { keys, openCreateModal } = c;
 
@@ -51,9 +38,7 @@ export default function KeysClient() {
 
   return (
     <EndpointShore
-      title="API Keys"
-      subtitle="The fleet: mint, file, scope, ceiling, pause and revoke — with the usage each key has earned."
-      icon="vpn_key"
+      section="keys"
       error={c.error}
       onRetry={c.reload}
       loading={c.loading}

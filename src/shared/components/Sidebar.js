@@ -6,13 +6,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { APP_CONFIG, UPDATER_CONFIG } from "@/shared/constants/config";
 import { MEDIA_PROVIDER_KINDS } from "@/shared/constants/providers";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
-import useNavPulse from "@/shared/hooks/useNavPulse";
+import dynamic from "next/dynamic";
+import GatewayState, { useGatewayState } from "./layouts/GatewayState";
 import { useTheme } from "@/shared/hooks/useTheme";
 import { translate } from "@/i18n/runtime";
 import Button from "./Button";
 import { ConfirmModal } from "./Modal";
-import NineRemotePromoModal from "./NineRemotePromoModal";
-import UpdateNoticeModal from "./UpdateNoticeModal";
+
 // The proxy console's one door list — the rail renders the children of it rather
 // than a copy of its own (sealed plan §4 · W5; see PROXY_CHILDREN below).
 import { PROXY_DOORS } from "@/app/(dashboard)/dashboard/proxy/lib/proxyDoors";
@@ -258,7 +258,16 @@ function readChip(kind, pulse) {
       return null;
   }
 }
-export default function Sidebar({ onClose, variant = "dock" }) {
+const NineRemotePromoModal = dynamic(() => import("./NineRemotePromoModal"));
+const UpdateNoticeModal = dynamic(() => import("./UpdateNoticeModal"));
+
+export default function Sidebar(props) {
+  const shared = useGatewayState();
+  if (!shared) return <GatewayState><SidebarView {...props} /></GatewayState>;
+  return <SidebarView {...props} />;
+}
+
+function SidebarView({ onClose, variant = "dock" }) {
   const pathname = usePathname();
   const router = useRouter();
   const isDrawer = variant === "drawer";
@@ -268,9 +277,15 @@ export default function Sidebar({ onClose, variant = "dock" }) {
   //    is the shadcn convention: Ctrl+B toggles, and focus stays put — the
   //    collapse is a width morph, never a DOM teardown (SC 2.4.11: focus
   //    obscured is a locked door).
-  const [collapsed, setCollapsed] = useState(() => {
-    try { return localStorage.getItem("vela_nav_collapsed") === "1"; } catch { return false; }
-  });
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    if (isDrawer) return;
+    try {
+      // Read the saved layout only after hydration. A drawer is always full-width.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCollapsed(localStorage.getItem("vela_nav_collapsed") === "1");
+    } catch { /* Storage is optional. */ }
+  }, [isDrawer]);
   const toggleCollapsed = useCallback(() => {
     setCollapsed((v) => {
       try { localStorage.setItem("vela_nav_collapsed", v ? "0" : "1"); } catch { /* storage unavailable */ }
@@ -289,7 +304,7 @@ export default function Sidebar({ onClose, variant = "dock" }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [isDrawer, toggleCollapsed]);
   // ── The live numbers. One counts-only door for the whole helm. ──────────
-  const { pulse } = useNavPulse();
+  const { pulse, version, enableTranslator } = useGatewayState();
   // ── The foot cluster's theme hand. The ICON itself never reads isDark —
   //    it is a CSS-shown pair (`.nav-theme-light`/`.nav-theme-dark`), because
   //    a JS-chosen glyph can disagree between the server's markup and the
@@ -328,6 +343,9 @@ export default function Sidebar({ onClose, variant = "dock" }) {
     try {
       const raw = localStorage.getItem(PIN_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
+      // The post-mount adoption is deliberate (see above): a lazy initializer
+      // would read storage during the first client render and mismatch SSR.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (Array.isArray(parsed)) setPinned(parsed.filter((h) => typeof h === "string").slice(0, PIN_CAP));
     } catch { /* storage unavailable; the nav works unmoored */ }
   }, []);
@@ -362,7 +380,6 @@ export default function Sidebar({ onClose, variant = "dock" }) {
   // ── Preserved: the harbor's own duties ────────────────────────────────
   const [showRemoteModal, setShowRemoteModal] = useState(false);
   const [isDisconnected, setIsDisconnected] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [showNoticeModal, setShowNoticeModal] = useState(false);
   const [dismissedVersion, setDismissedVersion] = useState(() => {
@@ -370,41 +387,13 @@ export default function Sidebar({ onClose, variant = "dock" }) {
   });
   const [isUpdating, setIsUpdating] = useState(false);
   const [shutdownCountdown, setShutdownCountdown] = useState(0);
-  const [enableTranslator, setEnableTranslator] = useState(false);
+  const updateInfo = version?.hasUpdate && version.latestVersion && version.latestVersion !== dismissedVersion ? version : null;
   const { copied, copy } = useCopyToClipboard(2000);
   const INSTALL_CMD = UPDATER_CONFIG.installCmdLatest;
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/settings", { signal: controller.signal })
-      .then((res) => res.json())
-      .then((data) => { if (data.enableTranslator) setEnableTranslator(true); })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
-  // The horizon bell — probe for a new tide on mount, then every 6 hours.
-  // A dismissed version stays dismissed until an even newer one arrives.
-  useEffect(() => {
-    let alive = true;
-    const controller = new AbortController();
-    const check = () =>
-      fetch("/api/version", { cache: "no-store", signal: controller.signal })
-        .then((res) => res.json())
-        .then((data) => {
-          if (!alive) return;
-          if (data.hasUpdate && data.latestVersion && data.latestVersion !== dismissedVersion) {
-            setUpdateInfo(data);
-          }
-        })
-        .catch(() => {});
-    check();
-    const id = setInterval(check, 6 * 60 * 60 * 1000);
-    return () => { alive = false; clearInterval(id); controller.abort(); };
-  }, [dismissedVersion]);
   const handleDismissUpdate = () => {
     const v = updateInfo?.latestVersion || "";
     try { localStorage.setItem("vela_update_dismissed", v); } catch { /* storage unavailable */ }
     setDismissedVersion(v);
-    setUpdateInfo(null);
   };
   // Open manual update panel (no countdown yet — user must click Copy to trigger shutdown)
   const handleUpdate = () => {
@@ -463,27 +452,17 @@ export default function Sidebar({ onClose, variant = "dock" }) {
   return (
     <>
       <aside
-        className="nav-shell bg-vibrancy backdrop-blur-xl motion-control"
+        className="nav-shell motion-control"
         data-variant={isDrawer ? "drawer" : "dock"}
         data-collapsed={collapsed ? "true" : "false"}
       >
-        {/* The deep — the shore's own backdrop: one static gradient wash from
-            --grad-ocean-deep plus the crystal crest in the head's well. Painted
-            once per shore, never animated: the visibility-budget law (R-19)
-            forbids an ambient loop in a navigation, so the "glow" is a fixed
-            light, not a living one. R-13 dose cap: the ocean-deep wash IS the
-            one glow this surface spends. */}
-        <div className="nav-deep" aria-hidden="true">
-          <div className="nav-deep-crest" />
-          <div className="nav-deep-moon" />
-        </div>
         {/* ── The head: the harbor's mark ──────────────────────────────── */}
         <div className="nav-head">
           {/* Not a section — it is a link home, and an accordion group that
               contained it would be describing it as one. */}
           <Link href="/dashboard" onClick={onClose} className="nav-brand" aria-label="Vela home">
             <span className="nav-brand-well" aria-hidden="true">
-              <img src="/vela-logo.svg" alt="" className="nav-brand-logo" width={30} height={30} />
+              <span className="vela-mark nav-brand-logo" />
             </span>
             <span className="nav-brand-meta">
               <span className="nav-brand-name">{APP_CONFIG.name}</span>
@@ -508,14 +487,9 @@ export default function Sidebar({ onClose, variant = "dock" }) {
           {/* Preserved verbatim: the horizon bell's notice card. */}
           {updateInfo && (
             <div className="relative overflow-hidden rounded-[10px] border border-brand-500/25 bg-brand-500/10 p-2.5">
-              {/* The ember glow — the notice's identity motif */}
-              <div className="pointer-events-none absolute -right-8 -top-8 h-20 w-20 rounded-full bg-brand-500/20 blur-xl" />
               <div className="relative flex items-start justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="relative flex h-2 w-2 shrink-0">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-                  </span>
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
                   <p className="truncate text-2xs font-semibold text-brand-600 dark:text-brand-400">
                     {translate("New tide")}: v{updateInfo.currentVersion} → v{updateInfo.latestVersion}
                   </p>
@@ -710,7 +684,7 @@ export default function Sidebar({ onClose, variant = "dock" }) {
         </div>
       </aside>
       {/* Remote Promo Modal */}
-      <NineRemotePromoModal isOpen={showRemoteModal} onClose={() => setShowRemoteModal(false)} />
+      {showRemoteModal && <NineRemotePromoModal isOpen onClose={() => setShowRemoteModal(false)} />}
       {/* Update Confirmation Modal (the npm/CLI berth's in-place flow) */}
       <ConfirmModal
         isOpen={showUpdateModal}
@@ -723,15 +697,15 @@ export default function Sidebar({ onClose, variant = "dock" }) {
         variant="primary"
       />
       {/* The horizon bell — the Vela-styled update notice with release notes */}
-      <UpdateNoticeModal
-        isOpen={showNoticeModal}
+      {showNoticeModal && <UpdateNoticeModal
+        isOpen
         onClose={() => setShowNoticeModal(false)}
         info={updateInfo}
         onTriggerLegacyUpdate={() => setShowUpdateModal(true)}
-      />
+      />}
       {/* Disconnected / Updating Overlay */}
       {(isDisconnected || isUpdating) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/80 backdrop-blur-sm p-6">
           {isUpdating ? (
             <ManualUpdatePanel
               latestVersion={updateInfo?.latestVersion}
@@ -836,18 +810,10 @@ FleetCard.propTypes = {
  * The whole card links to Settings — the identity's own room.
  */
 function ProfileFoot({ onNavigate }) {
-  const [profile, setProfile] = useState(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/auth/status", { cache: "no-store", signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => { if (data && data.authenticated !== undefined) setProfile(data); })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
+  const { profile } = useGatewayState();
   // No honest datum, no card: an unauthenticated session shows nothing rather
   // than a fake name (§4.5's law applied to identity).
-  if (!profile || profile.authenticated === false) return null;
+  if (!profile?.authenticated) return null;
   const name = profile.displayName || profile.loginMethod || "Operator";
   return (
     <Link

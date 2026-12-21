@@ -207,17 +207,17 @@ export default function HomePageClient() {
             className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface px-3 py-1.5 text-xs font-medium text-text-muted"
             role="status"
           >
-            <span className="relative flex h-2.5 w-2.5">
-              {gatewayOk !== false && (
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
-              )}
-              <span
-                className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
-                  gatewayOk === false ? "bg-danger" : "bg-success"
-                }`}
-              />
-            </span>
-            {gatewayOk === false ? translate("Gateway unreachable") : translate("Gateway live")}
+            <span
+              className={`inline-flex h-2.5 w-2.5 rounded-full ${
+                gatewayOk === null ? "bg-text-subtle" : gatewayOk ? "bg-success" : "bg-danger"
+              }`}
+              aria-hidden="true"
+            />
+            {gatewayOk === null
+              ? translate("Checking gateway")
+              : gatewayOk
+                ? translate("Gateway live")
+                : translate("Gateway unreachable")}
           </span>
           {fleet.length > 0 && (
             <button
@@ -237,10 +237,6 @@ export default function HomePageClient() {
         <div className="overflow-hidden rounded-[14px] border border-border-subtle bg-surface shadow-[var(--shadow-soft)]">
           <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
             <div className="flex items-center gap-2.5">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-              </span>
               <h2 className="text-sm font-semibold uppercase tracking-wide text-text-main">
                 {translate("The Pulse")}
               </h2>

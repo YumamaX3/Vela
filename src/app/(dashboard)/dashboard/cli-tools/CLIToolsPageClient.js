@@ -65,3 +65,4 @@ export default function CLIToolsPageClient({ machineId }) {
     </div>
   );
 }
+

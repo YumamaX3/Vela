@@ -742,15 +742,15 @@ export default function BasicChatPageClient() {
     <div className="relative flex-1 flex flex-col h-full min-h-0 min-w-0 bg-[#212121] text-white overflow-hidden">
       <div className="relative mx-auto flex flex-1 h-full min-h-0 w-full max-w-4xl flex-col">
         <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 lg:px-6">
-          <div ref={modelMenuRef} className="relative">
+          <div ref={modelMenuRef} className="relative min-w-0 flex-1 sm:flex-none">
             <button
               type="button"
               onClick={() => setModelMenuOpen((value) => !value)}
-              className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-left motion-control hover:bg-white/8"
+              className="flex max-w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-left motion-control hover:bg-white/8"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-white">{modelLabel}</span>
+                  <span className="truncate text-sm font-semibold text-white">{modelLabel}</span>
                   <span className="material-symbols-outlined text-lg text-white/70">expand_more</span>
                 </div>
                 <p className="truncate text-xs text-white/55">{modelSubLabel}</p>
@@ -760,7 +760,7 @@ export default function BasicChatPageClient() {
             {modelMenuOpen ? (
               <div className="absolute left-0 top-[calc(100%+10px)] z-30 w-[min(520px,calc(100vw-2rem))] overflow-hidden rounded-[20px] border border-white/10 bg-[#262626] shadow-2xl shadow-black/50">
                 <div className="border-b border-white/10 px-4 py-3">
-                  <p className="text-xs uppercase tracking-[0.22em] text-white/45">Models</p>
+                  <p className="text-xs font-medium text-white/45">Models</p>
                   <p className="text-sm text-white/75">Only from connected providers</p>
                 </div>
                 <div className="max-h-[60vh] overflow-y-auto p-2 custom-scrollbar">
@@ -778,14 +778,14 @@ export default function BasicChatPageClient() {
                               key={model.id}
                               type="button"
                               onClick={() => handleSelectModel(model.id)}
-                              className={`rounded-[14px] border px-3 py-3 text-left motion-control ${isActive ? "border-blue-400/40 bg-blue-500/15" : "border-white/10 bg-white/5 hover:bg-white/8"}`}
+                              className={`rounded-[14px] border px-3 py-3 text-left motion-control ${isActive ? "border-primary/40 bg-primary/15" : "border-white/10 bg-white/5 hover:bg-white/8"}`}
                             >
                               <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0">
                                   <p className="truncate text-sm font-medium text-white">{model.name}</p>
                                   <p className="truncate text-2xs text-white/45">{model.requestModel}</p>
                                 </div>
-                                {isActive ? <span className="material-symbols-outlined text-lg text-blue-300">check_circle</span> : null}
+                                {isActive ? <span className="material-symbols-outlined text-lg text-primary">check_circle</span> : null}
                               </div>
                             </button>
                           );
@@ -815,7 +815,7 @@ export default function BasicChatPageClient() {
         {historyOpen ? (
           <div ref={historyMenuRef} className="absolute right-4 top-[72px] z-20 w-[min(360px,calc(100vw-2rem))] rounded-[20px] border border-white/10 bg-[#262626] p-2 shadow-2xl shadow-black/50 lg:right-6">
             <div className="px-3 py-2">
-              <p className="text-xs uppercase tracking-[0.22em] text-white/45">Recent chats</p>
+              <p className="text-xs font-medium text-white/45">Recent chats</p>
             </div>
             <div className="max-h-[48vh] space-y-2 overflow-y-auto p-1 custom-scrollbar">
               {sessionItems.length === 0 ? (
@@ -830,7 +830,7 @@ export default function BasicChatPageClient() {
                     key={session.id}
                     type="button"
                     onClick={() => handleSelectSession(session.id)}
-                    className={`w-full rounded-[16px] border px-3 py-3 text-left motion-control ${isActive ? "border-blue-400/40 bg-blue-500/15" : "border-white/10 bg-white/5 hover:bg-white/8"}`}
+                    className={`w-full rounded-[16px] border px-3 py-3 text-left motion-control ${isActive ? "border-primary/40 bg-primary/15" : "border-white/10 bg-white/5 hover:bg-white/8"}`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -965,3 +965,4 @@ export default function BasicChatPageClient() {
     </div>
   );
 }
+

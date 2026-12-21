@@ -347,7 +347,7 @@ export default function UnifiedTail() {
           aria-live="polite"
           aria-relevant="additions"
           aria-label={translate("Unified log tail")}
-          className="h-[calc(100vh-460px)] min-h-[280px] overflow-y-auto font-mono text-xs"
+          className="h-[calc(100vh-460px)] min-h-[280px] overflow-auto font-mono text-xs"
         >
           {rows.length === 0 ? (
             <p className="p-3 text-[var(--color-terminal-text)]/70">
@@ -358,7 +358,7 @@ export default function UnifiedTail() {
                 : translate("No rows answer to this filter. Widen a chip, and the tide returns.")}
             </p>
           ) : (
-            <div style={{ height: list.totalHeight, position: "relative" }}>
+            <div className="min-w-[700px]" style={{ height: list.totalHeight, position: "relative" }}>
               <div style={{ transform: `translateY(${list.offsetY}px)` }}>
                 {list.window.map((row, i) => (
                   <div key={rowKey(row)} className="contents">

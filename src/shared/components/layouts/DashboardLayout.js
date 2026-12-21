@@ -6,6 +6,7 @@ import { useNotificationStore } from "@/store/notificationStore";
 import { useFocusTrap } from "@/shared/hooks/useFocusTrap";
 import { useAmbientController, useAmbientPause } from "@/shared/hooks/useAmbient";
 import { useReveal } from "@/shared/hooks/useReveal";
+import GatewayState from "./GatewayState";
 import Sidebar from "../Sidebar";
 import Header from "../Header";
 
@@ -35,6 +36,10 @@ function getToastStyle(type) {
 }
 
 export default function DashboardLayout({ children }) {
+  return <GatewayState><DashboardFrame>{children}</DashboardFrame></GatewayState>;
+}
+
+function DashboardFrame({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
   const notifications = useNotificationStore((state) => state.notifications);
@@ -103,7 +108,7 @@ export default function DashboardLayout({ children }) {
      * would let their centred content jump as the bar collapses. min-h on a
      * scrollable page is not the same defect as a fixed app shell.
      */
-    <div className="flex h-dvh w-full overflow-hidden bg-bg">
+    <div className="vela-workspace flex h-dvh w-full overflow-hidden bg-bg">
       {/*
         role="status" + aria-live="polite": the toast container was invisible to
         assistive tech. A notification announcing "Rule deleted" or an error never
@@ -214,13 +219,11 @@ export default function DashboardLayout({ children }) {
 
       {/* Main content */}
       <main className="flex flex-col flex-1 h-full min-w-0 relative motion-control isolate">
-        {/* Faint grid background */}
-        <div className="landing-grid absolute inset-0 pointer-events-none -z-10" aria-hidden="true" />
-        <Header key={pathname} onMenuClick={() => setSidebarOpen(true)} />
+        <Header onMenuClick={() => setSidebarOpen(true)} />
         {/* QuickAddBar folded into the Header's instrument panel (v0.9.60,
             the Single Mast) — the model picker, recents strip and Add button
             now live in the mast itself. One bar, one border. */}
-        <div className={`flex-1 overflow-y-auto custom-scrollbar ${pathname === "/dashboard/basic-chat" ? "" : "p-6 lg:p-10"} ${pathname === "/dashboard/basic-chat" ? "flex flex-col overflow-hidden" : ""}`}>
+        <div className={`flex-1 overflow-y-auto custom-scrollbar ${pathname === "/dashboard/basic-chat" ? "" : "p-4 sm:p-6 xl:p-8"} ${pathname === "/dashboard/basic-chat" ? "flex flex-col overflow-hidden" : ""}`}>
           {/*
             The deck's entrance (v0.9.83) — one wrapper, all 29 pages.
 

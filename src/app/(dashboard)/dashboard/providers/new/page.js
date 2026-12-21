@@ -12,9 +12,15 @@ const providerOptions = Object.values(AI_PROVIDERS).map((p) => ({
   label: p.name,
 }));
 
+const AUTH_METHOD_LABELS = {
+  apikey: { label: "API Key", icon: "key" },
+  oauth: { label: "OAuth", icon: "passkey" },
+  cookie: { label: "Cookie", icon: "cookie" },
+};
 const authMethodOptions = Object.values(AUTH_METHODS).map((m) => ({
   value: m.id,
-  label: m.name,
+  label: AUTH_METHOD_LABELS[m.id]?.label || m.id,
+  icon: AUTH_METHOD_LABELS[m.id]?.icon || "lock",
 }));
 
 export default function NewProviderPage() {
@@ -22,7 +28,7 @@ export default function NewProviderPage() {
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     provider: "",
-    authMethod: "api_key",
+    authMethod: "apikey",
     apiKey: "",
     displayName: "",
     isActive: true,
@@ -39,7 +45,7 @@ export default function NewProviderPage() {
   const validate = () => {
     const newErrors = {};
     if (!formData.provider) newErrors.provider = "Please select a provider";
-    if (formData.authMethod === "api_key" && !formData.apiKey) {
+    if (formData.authMethod === "apikey" && !formData.apiKey) {
       newErrors.apiKey = "API Key is required";
     }
     setErrors(newErrors);
@@ -144,16 +150,16 @@ export default function NewProviderPage() {
                   }`}
                 >
                   <span className="material-symbols-outlined">
-                    {method.value === "api_key" ? "key" : "lock"}
+                    {method.icon}
                   </span>
-                  <span className="font-medium">{method.label}</span>
+                  {method.label}
                 </button>
               ))}
             </div>
           </div>
 
           {/* API Key Input */}
-          {formData.authMethod === "api_key" && (
+          {formData.authMethod === "apikey" && (
             <Input
               label="API Key"
               type="password"
@@ -165,17 +171,10 @@ export default function NewProviderPage() {
               required
             />
           )}
-
-          {/* OAuth2 Button */}
-          {formData.authMethod === "oauth2" && (
-            <Card.Section>
-              <p className="text-sm text-text-muted mb-4">
-                Connect your account using OAuth2 authentication.
-              </p>
-              <Button type="button" variant="secondary" icon="link">
-                Connect with OAuth2
-              </Button>
-            </Card.Section>
+          {(formData.authMethod === "oauth" || formData.authMethod === "cookie") && (
+            <p className="text-sm text-text-muted">
+              {formData.authMethod === "oauth" ? "OAuth" : "Cookie"} sign-in happens on the provider page itself, after you connect it here.
+            </p>
           )}
 
           {/* Display Name */}

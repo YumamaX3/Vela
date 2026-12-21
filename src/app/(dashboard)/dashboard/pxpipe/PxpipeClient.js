@@ -64,6 +64,7 @@ export default function PxpipeClient() {
   const [stats, setStats] = useState(null);
   const [logs, setLogs] = useState(null);
   const [windowId, setWindowId] = useState("last7d");
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
@@ -80,7 +81,7 @@ export default function PxpipeClient() {
       const healthRes = await fetch("/api/pxpipe/health", { method: "POST" });
       setHealth(await healthRes.json());
     } catch {
-      /* sections render placeholders */
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -275,9 +276,17 @@ export default function PxpipeClient() {
             {logs.installLog}
           </pre>
         ) : (
-          <p className="text-sm text-text-muted">No install log yet.</p>
+          <p className="text-sm text-text-muted">No install log yet. It appears here once PXPIPE installs.</p>
         )}
       </Card>
+      {loadError && (
+        <div className="flex items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+          <span>Some PXPIPE data could not be loaded.</span>
+          <button onClick={refresh} className="underline underline-offset-2 hover:opacity-80">
+            Retry
+          </button>
+        </div>
+      )}
     </div>
   );
 }

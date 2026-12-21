@@ -330,7 +330,7 @@ export default function PromptInjectorsPage() {
       // is gone. The em dash the old comment deferred to "the redesign tide" is
       // settled here, in that tide, as a comma.
       subtitle="Operator-defined prompts injected into the system message of every matching chat request, with live variables ({{model}}, {{date}}…) and per-request overrides."
-      icon="auto_awesome"
+      icon="format_quote"
       bodyClassName="space-y-4"
       actions={
         <div className="flex gap-2">

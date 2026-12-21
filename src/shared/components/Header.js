@@ -1,7 +1,7 @@
 "use client";
 
 import { logger } from "@/lib/clientLogger.js";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import PropTypes from "prop-types";
@@ -9,6 +9,7 @@ import ProviderIcon from "@/shared/components/ProviderIcon";
 import HeaderMenu from "@/shared/components/HeaderMenu";
 import HeaderLanguage from "@/shared/components/HeaderLanguage";
 import ThemeToggle from "@/shared/components/ThemeToggle";
+import { useGatewayState } from "./layouts/GatewayState";
 import StatusBeacon from "@/shared/components/StatusBeacon";
 import TrustInbox from "@/shared/components/TrustInbox";
 import QuickNav from "@/shared/components/QuickNav";
@@ -212,38 +213,13 @@ const RISE = {
 
 export default function Header({ onMenuClick, showMenuButton = true }) {
   const pathname = usePathname();
-  const [displayName, setDisplayName] = useState("");
-  const [loginMethod, setLoginMethod] = useState("");
+  const { profile } = useGatewayState();
+  const displayName = profile?.displayName || profile?.samlName || profile?.samlEmail || profile?.oidcName || profile?.oidcEmail;
+  const loginMethod = profile?.loginMethod;
 
   // Memoize page info to prevent unnecessary recalculations
   const pageInfo = useMemo(() => getPageInfo(pathname), [pathname]);
   const { title, description, icon, breadcrumbs } = pageInfo;
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadAuthStatus() {
-      try {
-        const res = await fetch("/api/auth/status", { cache: "no-store" });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!cancelled) {
-          setDisplayName(data?.displayName || data?.samlName || data?.samlEmail || data?.oidcName || data?.oidcEmail || "");
-          setLoginMethod(data?.loginMethod || "");
-        }
-      } catch {
-        if (!cancelled) {
-          setDisplayName("");
-          setLoginMethod("");
-        }
-      }
-    }
-
-    loadAuthStatus();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const handleLogout = async () => {
     try {
@@ -257,13 +233,13 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
   };
 
   return (
-    <header className="mast-tide relative shrink-0 flex items-center justify-between gap-3 px-4 lg:px-8 pt-3 pb-3 border-b border-border-subtle bg-surface/60 backdrop-blur-xl lg:bg-transparent lg:backdrop-blur-none z-20">
+    <header className="workspace-header relative shrink-0 flex items-center justify-between gap-2 px-3 sm:px-6 xl:px-8 z-20">
       {/* Mobile menu button */}
       <div className="flex items-center gap-3 lg:hidden shrink-0">
         {showMenuButton && (
           <button
             onClick={onMenuClick}
-            className="text-text-main hover:text-primary motion-control"
+            className="grid size-11 place-items-center rounded-full text-text-main hover:bg-surface-2 motion-control"
             aria-label="Open navigation"
           >
             <span className="material-symbols-outlined">menu</span>

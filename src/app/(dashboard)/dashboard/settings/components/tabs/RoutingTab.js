@@ -67,6 +67,7 @@ export default function RoutingTab({ deck }) {
           description="Cycle through accounts to distribute load."
           control={
             <Toggle
+              ariaLabel="Round robin"
               checked={roundRobin}
               onChange={() =>
                 patch(
@@ -86,6 +87,7 @@ export default function RoutingTab({ deck }) {
               description="Calls per account before switching."
               control={
                 <Input
+                  aria-label="Sticky limit"
                   type="number"
                   min="1"
                   max="10"
@@ -109,6 +111,7 @@ export default function RoutingTab({ deck }) {
             description="Cycle through providers in combos instead of always starting with the first."
             control={
               <Toggle
+              ariaLabel="Combo round robin"
                 checked={comboRoundRobin}
                 onChange={() =>
                   patch(
@@ -129,6 +132,7 @@ export default function RoutingTab({ deck }) {
               description="Calls per combo model before switching."
               control={
                 <Input
+                  aria-label="Combo sticky limit"
                   type="number"
                   min="1"
                   max="100"

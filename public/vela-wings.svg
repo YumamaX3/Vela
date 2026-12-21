@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-125 -125 250 250">
+<defs>
+<linearGradient id="v-glass" x1=".25" y1="0" x2=".7" y2="1"><stop stop-color="#f0ffff"/><stop offset=".3" stop-color="#72faff"/><stop offset=".65" stop-color="#1f98ff"/><stop offset="1" stop-color="#0f45c0"/></linearGradient>
+<path id="v-star" d="M0-13Q1-1 8 0Q1 1 0 13Q-1 1-8 0Q-1-1 0-13" fill="#fff"/>
+<g id="v-wing-shape" stroke-linejoin="round">
+<path d="M0 0Q8-61 112-94C91-70 114-40 64-14L33-4C54 1 75 21 56 39Q37 60 36 88Q28 66 12 51Q3 40 0 0" fill="url(#v-glass)" stroke="#dfffff" stroke-width="1.5"/>
+<path d="M0 0L91-77L67-33L28-16ZM1 1L51 19L35 68Z" fill="#075cce" opacity=".65"/>
+<path d="M2 0L47-52L112-94L55-56L27-17ZM8 6L47 17L55 38L38 31L35 66Z" fill="#a7fcff"/>
+<path d="M0 0L64-57L112-94L77-51L60-25ZM19 3L44 17L13 18L35 66" fill="#e5ffff" opacity=".7"/>
+<path d="M3-4Q32-53 111-94M3 0Q78-9 101-69M5 3Q41 16 36 81M4-5Q10-40 20-52" stroke="#e4ffff" fill="none" stroke-width="1.1"/>
+<path d="M59-3L83-14L72-4ZM77 27L91 8L79 14ZM14 45L28 90L14 66Z" fill="#7cecff"/>
+<use href="#v-star" transform="translate(95 -71) scale(.78)"/>
+</g>
+<g id="v-butterfly">
+<g class="v-wing"><use href="#v-wing-shape"/></g>
+<g transform="scale(-1 1)"><g class="v-wing"><use href="#v-wing-shape"/></g></g>
+<path d="M-15-30Q0-24 0-4Q0-24 15-30M0-9L0 27" fill="none" stroke="#fff" stroke-width="2"/>
+<use href="#v-star" transform="scale(1.2 2.1)"/>
+</g>
+</defs>
+<use href="#v-butterfly" transform="rotate(-12)"/>
+</svg>

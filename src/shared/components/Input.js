@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { cn } from "@/shared/utils/cn";
 
 // The shared text field.
@@ -24,12 +25,15 @@ export default function Input({
   required = false,
   className,
   inputClassName,
+  id,
   ...props
 }) {
+  const generatedId = useId();
+  const controlId = id || generatedId;
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       {label && (
-        <label className="text-sm font-medium text-text-main">
+        <label htmlFor={controlId} className="text-sm font-medium text-text-main">
           {label}
           {/* Decorative only — the input below carries the real `required`
               attribute, so a screen reader announces the requirement once
@@ -40,10 +44,13 @@ export default function Input({
       <div className="relative">
         {icon && (
           <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-text-muted">
-            <span className="material-symbols-outlined text-xl">{icon}</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-xl">{icon}</span>
           </div>
         )}
         <input
+          id={controlId}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error || hint ? `${controlId}-feedback` : undefined}
           type={type}
           placeholder={placeholder}
           value={value}
@@ -51,7 +58,7 @@ export default function Input({
           disabled={disabled}
           required={required}
           className={cn(
-            "w-full py-2.5 px-3 text-sm text-text-main bg-surface-2 rounded-[10px]",
+            "min-w-0 w-full py-2.5 px-3 text-sm text-text-main bg-surface-2 rounded-[var(--radius-brand)]",
             "border border-border-strong placeholder-text-muted/70",
             "focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500/40",
             "motion-control disabled:opacity-50 disabled:cursor-not-allowed",
@@ -65,14 +72,14 @@ export default function Input({
         />
       </div>
       {error && (
-        <p className="text-xs text-red-500 flex items-center gap-1">
+        <p id={`${controlId}-feedback`} role="alert" className="text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
           {/* Decorative — the message text beside it carries the name. */}
           <span className="material-symbols-outlined text-sm" aria-hidden="true">error</span>
           {error}
         </p>
       )}
       {hint && !error && (
-        <p className="text-xs text-text-muted">{hint}</p>
+        <p id={`${controlId}-feedback`} className="text-xs text-text-muted">{hint}</p>
       )}
     </div>
   );

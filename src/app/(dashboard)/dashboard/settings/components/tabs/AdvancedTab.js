@@ -86,6 +86,7 @@ export default function AdvancedTab({ deck }) {
             description="Record request details for inspection in the logs view."
             control={
               <Toggle
+                ariaLabel="Request recording"
                 checked={observability}
                 onChange={() => toggleObservability(!observability)}
                 disabled={loading || !!pending.enableObservability}

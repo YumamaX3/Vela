@@ -109,14 +109,15 @@ export default function NetworkTab({ deck }) {
         <SettingRow
           label="Enable outbound proxy"
           description="Enable proxy for OAuth and provider outbound requests."
-          control={<Toggle checked={enabled} onChange={() => toggle(!enabled)} disabled={busy} />}
+          control={<Toggle ariaLabel="Enable outbound proxy" checked={enabled} onChange={() => toggle(!enabled)} disabled={busy} />}
         />
 
         {enabled && (
           <form onSubmit={apply} className="flex flex-col gap-4 pt-4 border-t border-border-subtle">
             <div>
-              <label className="font-medium text-sm text-text-main">Proxy URL</label>
+              <label htmlFor="settings-proxy" className="font-medium text-sm text-text-main">Proxy URL</label>
               <Input
+                id="settings-proxy"
                 placeholder="http://127.0.0.1:7897"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
@@ -129,8 +130,9 @@ export default function NetworkTab({ deck }) {
             </div>
 
             <div className="pt-4 border-t border-border-subtle">
-              <label className="font-medium text-sm text-text-main">No proxy</label>
+              <label htmlFor="settings-no-proxy" className="font-medium text-sm text-text-main">No proxy</label>
               <Input
+                id="settings-no-proxy"
                 placeholder="localhost,127.0.0.1"
                 value={noProxy}
                 onChange={(e) => setNoProxy(e.target.value)}

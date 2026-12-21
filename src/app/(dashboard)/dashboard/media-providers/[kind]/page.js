@@ -230,7 +230,7 @@ export default function MediaProviderKindPage() {
   return (
     <div className="flex flex-col gap-6">
       {(isEmbedding || supportsCombo) && (
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {supportsCombo && (
             <Button size="sm" icon="add" onClick={handleCreateCombo}>Create Combo</Button>
           )}
@@ -287,3 +287,4 @@ export default function MediaProviderKindPage() {
     </div>
   );
 }
+

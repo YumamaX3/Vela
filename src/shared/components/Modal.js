@@ -6,7 +6,6 @@ import { useScrollLock } from "@/shared/hooks/useScrollLock";
 import { useAmbientPause } from "@/shared/hooks/useAmbient";
 import { useFocusTrap } from "@/shared/hooks/useFocusTrap";
 import Button from "./Button";
-import Tooltip from "./Tooltip";
 
 export default function Modal({
   isOpen,
@@ -54,6 +53,7 @@ export default function Modal({
   const titleId = useId();
 
   useEffect(() => {
+    if (!isOpen) return;
     const handleEscape = (e) => {
       if (e.key === "Escape" && isOpen) onClose();
     };
@@ -64,10 +64,10 @@ export default function Modal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
       {/* Overlay — aria-hidden because the content div carries the dialog role */}
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-[2px] fade-in"
+        className="absolute inset-0 bg-black/45 fade-in"
         onClick={closeOnOverlay ? onClose : undefined}
         aria-hidden="true"
       />
@@ -79,44 +79,22 @@ export default function Modal({
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         className={cn(
-          "relative w-full max-w-full bg-surface",
+          "vela-dialog relative flex max-h-[92dvh] w-full max-w-full flex-col bg-surface",
           "border border-border-subtle",
-          "rounded-[14px] shadow-[var(--shadow-elev)]",
-          "fade-in",
+          "rounded-t-3xl sm:rounded-3xl shadow-[var(--shadow-elev)]",
           sizes[size],
           className
         )}
       >
         {/* Header */}
         {(title || showTrafficLights) && (
-          <div className="flex items-center justify-between p-2 border-b border-border-subtle">
-            <div className="flex items-center">
-              {/* Traffic lights — desktop only */}
-              {showTrafficLights && (
-                <div className="hidden md:flex items-center gap-2 mr-4 ml-2">
-                  <Tooltip text="Close" position="top" color="#FF5F56">
-                    <button
-                      onClick={onClose}
-                      aria-label="Close"
-                      title="Close"
-                      className="w-4 h-4 rounded-full bg-[#FF5F56] hover:brightness-90 motion-control cursor-pointer flex items-center justify-center group/dot"
-                    >
-                      <span className="text-3xs font-bold text-white opacity-0 group-hover/dot:opacity-100 motion-control leading-none">✕</span>
-                    </button>
-                  </Tooltip>
-                  <div className="w-4 h-4 rounded-full bg-[#3a3a3a]/20 dark:bg-white/15 cursor-not-allowed" />
-                  <div className="w-4 h-4 rounded-full bg-[#3a3a3a]/20 dark:bg-white/15 cursor-not-allowed" />
-                </div>
-              )}
-              {title && (
-                <h2 id={titleId} className="text-lg font-semibold text-text-main">{title}</h2>
-              )}
-            </div>
-            {/* X button — mobile only */}
+          <div className="flex shrink-0 items-center justify-between gap-3 pt-4 px-5 sm:px-6">
+            {title && <h2 id={titleId} className="text-xl font-semibold tracking-tight text-text-main">{title}</h2>}
             <button
+              type="button"
               onClick={onClose}
               aria-label="Close"
-              className="md:hidden p-1.5 rounded-[10px] text-text-muted hover:bg-surface-2 hover:text-text-main motion-control"
+              className="ml-auto grid size-11 shrink-0 place-items-center rounded-full text-text-muted hover:bg-surface-2 hover:text-text-main motion-control"
             >
               <span className="material-symbols-outlined text-xl" aria-hidden="true">close</span>
             </button>
@@ -124,11 +102,11 @@ export default function Modal({
         )}
 
         {/* Body */}
-        <div className="p-6 max-h-[calc(85vh-100px)] overflow-y-auto custom-scrollbar">{children}</div>
+        <div className="min-h-0 px-5 py-5 sm:px-6 overflow-y-auto custom-scrollbar">{children}</div>
 
         {/* Footer */}
         {footer && (
-          <div className="flex items-center justify-end gap-3 p-6 border-t border-border-subtle">
+          <div className="flex flex-wrap items-center justify-end gap-2 px-5 pb-5 pt-2 sm:px-6">
             {footer}
           </div>
         )}

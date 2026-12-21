@@ -20,9 +20,9 @@ const variants = {
 };
 
 const sizes = {
-  sm: "h-7 px-3 text-xs rounded-[8px]",
-  md: "h-9 px-4 text-sm rounded-[10px]",
-  lg: "h-11 px-6 text-sm rounded-[10px]",
+  sm: "min-h-8 px-3 text-xs rounded-xl",
+  md: "min-h-10 px-4 text-sm rounded-[16px]",
+  lg: "min-h-12 px-6 text-sm rounded-[20px]",
 };
 
 export default function Button({
@@ -48,13 +48,15 @@ export default function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 font-semibold motion-control cursor-pointer",
+        "vela-action inline-flex items-center justify-center gap-2 font-semibold motion-control cursor-pointer",
         "active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100",
         variants[variant],
         sizes[size],
+        variant === "primary" && "rounded-full",
         fullWidth && "w-full",
         className
       )}
+      aria-busy={loading || undefined}
       disabled={disabled || loading}
       {...props}
     >

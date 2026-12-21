@@ -87,7 +87,8 @@ function CallbackContent() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-bg">
-      <div className="text-center p-8 max-w-md">
+      <div className="mx-4 w-full max-w-md rounded-3xl border border-border bg-surface p-8 text-center shadow-[var(--shadow-soft)]">
+        <span className="vela-mark mb-6 text-primary" aria-hidden="true" />
         {status === "processing" && (
           <>
             <div className="size-16 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
@@ -149,3 +150,4 @@ export default function CallbackPage() {
     </Suspense>
   );
 }
+

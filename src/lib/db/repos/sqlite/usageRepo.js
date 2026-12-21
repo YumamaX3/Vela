@@ -24,7 +24,7 @@ import * as log from "@/sse/utils/logger.js";
 //   latencyBuckets — 7 fixed log-scale edges (sealed plan item 6)
 // W2 — the durable request ledger. One buffered instance per harbor; the
 // flusher owns the write timer, so the request path only enqueues.
-const requestLedger = createRequestLedger({ getAdapter: () => getAdapter(), dialect: "sqlite" });
+const requestLedger = createRequestLedger({ adapterProvider: () => getAdapter(), dialect: "sqlite" });
 
 function latencyBucketOf(latencyMs) {
   const n = Number(latencyMs);

@@ -30,7 +30,7 @@ describe.skipIf(!MYSQL_URL)("W2 — request-attempt ledger vs real MariaDB (opt-
 
       const tag = `w2-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
       const ledger = createRequestLedger({
-        getAdapter: async () => adapter, dialect: "mysql", flushMs: 60_000,
+        adapterProvider: async () => adapter, dialect: "mysql", flushMs: 60_000,
       });
       const birth = new Date(Date.now() - 4_000).toISOString();
 
@@ -67,7 +67,7 @@ describe.skipIf(!MYSQL_URL)("W2 — request-attempt ledger vs real MariaDB (opt-
 
       // The ON DUPLICATE KEY UPDATE converges — re-applying the terminal is one row.
       const replay = createRequestLedger({
-        getAdapter: async () => adapter, dialect: "mysql", flushMs: 60_000,
+        adapterProvider: async () => adapter, dialect: "mysql", flushMs: 60_000,
       });
       replay.append({
         requestId: `${tag}-fail`, provider: "openai", model: "gpt-x",

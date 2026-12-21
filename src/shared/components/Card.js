@@ -18,15 +18,15 @@ export default function Card({
     none: "",
     xs: "p-3",
     sm: "p-4",
-    md: "p-6",
-    lg: "p-8",
+    md: "p-4 sm:p-5",
+    lg: "p-5 sm:p-7",
   };
 
   return (
     <div
       className={cn(
-        "bg-surface border border-border-subtle",
-        elev ? "rounded-[14px] shadow-[var(--shadow-elev)]" : "rounded-[14px] shadow-[var(--shadow-soft)]",
+        "min-w-0 bg-surface border border-border-subtle rounded-[var(--radius-brand-lg)]",
+        elev && "shadow-[var(--shadow-elev)]",
         hover && "hover:shadow-[var(--shadow-warm)] hover:border-brand-500/30 motion-control cursor-pointer",
         paddings[padding],
         className
@@ -34,16 +34,16 @@ export default function Card({
       {...props}
     >
       {(title || action) && (
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
+          <div className="flex min-w-0 items-center gap-3">
             {icon && (
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-bg text-text-muted">
-                <span className="material-symbols-outlined text-xl leading-none">{icon}</span>
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-text-muted">
+                <span aria-hidden="true" className="material-symbols-outlined text-xl leading-none">{icon}</span>
               </div>
             )}
             <div>
               {title && (
-                <h3 className="text-text-main font-semibold">{title}</h3>
+                <h3 className="text-text-main text-base tracking-tight font-semibold">{title}</h3>
               )}
               {subtitle && (
                 <p className="text-sm text-text-muted">{subtitle}</p>

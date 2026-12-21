@@ -56,7 +56,6 @@ export default function FlowAnimation() {
         <span className="text-xs font-bold text-white tracking-widest uppercase">
           Vela
         </span>
-        <div className="absolute inset-0 rounded-full border border-[#f97815]/30 animate-ping opacity-20"></div>
       </div>
 
       {/* CLI Tools - Left side */}

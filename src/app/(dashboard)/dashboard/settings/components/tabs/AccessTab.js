@@ -75,6 +75,7 @@ export default function AccessTab({ deck }) {
             description="When ON, the dashboard requires a password. When OFF, it opens without one."
             control={
               <Toggle
+                ariaLabel="Require login"
                 checked={requireLogin}
                 onChange={() => toggleLogin(!requireLogin)}
                 disabled={loading || !!pending.requireLogin}
@@ -86,8 +87,10 @@ export default function AccessTab({ deck }) {
             <form onSubmit={submitPassword} className="flex flex-col gap-4 pt-4 border-t border-border-subtle">
               {hasPassword ? (
                 <div>
-                  <label className="text-sm font-medium text-text-main">Current password</label>
+                  <label htmlFor="settings-current" className="text-sm font-medium text-text-main">Current password</label>
                   <Input
+                    id="settings-current"
+                    autoComplete="current-password"
                     type="password"
                     placeholder="Enter current password"
                     value={current}
@@ -107,8 +110,10 @@ export default function AccessTab({ deck }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-text-main">New password</label>
+                  <label htmlFor="settings-password" className="text-sm font-medium text-text-main">New password</label>
                   <Input
+                    id="settings-password"
+                    autoComplete="new-password"
                     type="password"
                     placeholder={hasPassword ? "Leave blank to keep" : "Enter new password"}
                     value={next}
@@ -117,8 +122,10 @@ export default function AccessTab({ deck }) {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-text-main">Confirm new password</label>
+                  <label htmlFor="settings-confirm" className="text-sm font-medium text-text-main">Confirm new password</label>
                   <Input
+                    id="settings-confirm"
+                    autoComplete="new-password"
                     type="password"
                     placeholder="Confirm new password"
                     value={confirm}

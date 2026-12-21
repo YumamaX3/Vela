@@ -20,26 +20,12 @@
 // (Storage Covenant: raw adapter access stays inside the harbor).
 import * as log from "@/sse/utils/logger.js";
 import { NextResponse } from "next/server";
-import { verifyDashboardPassword } from "@/lib/auth/dashboardSession";
-
-const CLI_TOKEN_HEADER = "x-vela-cli-token";
-const PASSWORD_HEADER = "x-9r-password";
-
-function isCliRequest(request) {
-  return Boolean(request.headers.get(CLI_TOKEN_HEADER));
-}
-
-async function authorized(request, passwordFromBody) {
-  if (isCliRequest(request)) return true;
-  const password = passwordFromBody ?? request.headers.get(PASSWORD_HEADER);
-  return verifyDashboardPassword(password);
-}
-
-const unauthorized = () => NextResponse.json({ error: "Invalid password" }, { status: 401 });
+import { authorizeMaintenance, readJsonBody } from "@/lib/maintenanceAuth.js";
 
 export async function GET(request) {
   try {
-    if (!(await authorized(request))) return unauthorized();
+    const denied = await authorizeMaintenance(request);
+    if (denied) return denied;
 
     const { getDatabaseStats } = await import("@/lib/db/repos/sqlite/maintenanceRepo.js");
     return NextResponse.json(await getDatabaseStats());
@@ -51,13 +37,9 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    let body = {};
-    try {
-      body = await request.json();
-    } catch {
-      body = {};
-    }
-    if (!(await authorized(request, body?.password))) return unauthorized();
+    const body = await readJsonBody(request);
+    const denied = await authorizeMaintenance(request, body?.password);
+    if (denied) return denied;
 
     const action = String(body.action || request.nextUrl?.searchParams?.get("action") || "").toLowerCase();
     const repo = await import("@/lib/db/repos/sqlite/maintenanceRepo.js");

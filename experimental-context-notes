@@ -1,0 +1,50 @@
+# Vela v0.5.116 Upstream Carry — PUSHED, RELEASED, BUILD IN FLIGHT (2026-11-13)
+
+## SEALED STATE
+- commit f5f841ee "feat(v1.2.71): The Tide That Learned to Retry" + annotated tag v1.2.71 (tag==HEAD verified; commit+tag both carry truth markers, zero false lines — verified by grep)
+- (chain: 9677b91c → e41577d6 → f5f841ee → f5f841ee; the --amend --no-edit had KEPT e41577d6's stale smoke line in the commit body while the tag spoke truth — the advisory caught it; -F from a repo-ground .seal-msg.txt fixed both)
+- NOT pushed / no GHCR / no GH Release — Star's explicit word only
+
+## RELEASE (the Star's word: "push and build")
+- main pushed: 854a158d..f5f841ee (origin behind-by-1 verified first)
+- tag pushed as CREATION (ls-remote empty proven first): * [new tag] v1.2.71
+- Gate-1 pin mend: BOTH charts still pinned 1.2.66 at seal time (the v0.9.75 shape!) —
+  bumped both, staged tracked chart only, amended → f5f841ee, re-tag, pin test 5/5 GREEN
+- GitHub Release created from changelog slice: releases/tag/v1.2.71, --latest verified
+  (releases/latest answers v1.2.71)
+- Docker build: run 43349102437, in_progress, fired by the tag push itself (no dispatch,
+  no :latest race); multi-arch ~26min; 404-on-manifest mid-build is EXPECTED
+- verify: gh run view 43349102437 --repo YumamaX3/Vela --json status,conclusion
+- hull probe: ghcr bare tag 1.2.71 (NOT v-prefixed), expect 200 after build completes
+
+## SMOKE (full, honest)
+- /api/version 200 · /api/auth/status 200 · /systemone 401 (guarded as designed)
+- /providers 404 correct (no page route; real surface /dashboard/providers + /api/providers/*)
+- boot: 30 migrations, schedulers + Fleet Captain
+- KNOWN PRE-EXISTING DEFECT (proven at v1.2.66): /v1 dry-key POST → 500 "route handler
+  returned undefined" instead of structured 401. e41577d6 touched none of chat.js/keyGate.js/
+  route.js/logContext.js. authorizeApiRequest denies correctly in isolation (401+body); the
+  undefined arises between gate pass and handler return. Owed its own investigation.
+
+## PROOF (in CHANGELOG.md)
+- vitest 5780 passed / 6 failed parallel (4 contention green-alone, 2 pre-existing db EPERM);
+  EVERY red green in isolation · eslint --max-warnings=0 exit 0 (7 files) · build green
+  BUILD_ID FILmBS5_33IqoiyYifokq · audit 2 high + 9 moderate, none runtime · census 189/3
+
+## LANDED
+proxyFetch fresh-socket retry + keepalive exports (10/10) · nace/runcrate System One providers ·
+ollamaLocal embeddings+TTS · codex gpt-6 ×9 + Lite transport · Kimi K3.1-Pro · Argon thinking ·
+opencodeTlsClient · lazyRuntime (runtime createRequire, CJS named exports) · minimax lease
+un-shadowed · next.config /systemone + tracing + externals · Dockerfile lazy-runtime bundling ·
+sqliteRuntime --global=false
+
+## DEFERRED
+- CLI launcher startup (upstream 9506a59c): 142-line cli.js rewire — next tide, own budget
+- /v1 dry-key 500: pre-existing, needs gate→handler return-path investigation
+
+## LESSONS (all retained to memory)
+- edit tool: single flat `input` STRING (hashline dialect); nested {new_string,old_string} fails
+- full-suite red sets that change every run = contention; isolation decides; stash-HEAD baseline decides
+- baseline-before-blame saved the seal from a false defect claim (headroom "pre-existing" was carry-caused; /v1 500 was NOT carry-caused)
+- smoke honesty: 401 from a fence proves the fence, not the route; verify routes exist on disk before citing them
+- stash-pop against unpushed seal: verify tree + tag immediately after

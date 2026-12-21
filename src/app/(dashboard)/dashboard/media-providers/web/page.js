@@ -130,7 +130,7 @@ function Section({ title, icon, kind, providers, connections, combos, onCreateCo
       {/* Providers grid — bottom */}
       {providers.length === 0 ? (
         <div className="text-center py-8 border border-dashed border-border rounded-xl text-text-muted text-sm">
-          No providers.
+          No {kind === "webSearch" ? "web search" : "web fetch"} providers available for this section.
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

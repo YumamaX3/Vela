@@ -1,32 +1,18 @@
 "use client";
-// DiagnosticsClient — the Diagnostics shore: a live probe of the gateway this
-// page administers. The old `?tab=diagnostics`, now a URL (§3.1 · W3).
-//
-// WHY IT IS HONEST: a diagnostics panel that invents a green tick is worse than
-// no panel, so every number here is either measured in this browser right now,
-// or labelled as coming from the server. The latency probe times a real
-// request to /api/health and reports what it measured — including failure.
-//
-// R-31 / Liveliness:
-//   · The probe result is the focal point: one big measured number, in the
-//     warm-ink terminal surface, the same vault as the addresses.
-//   · The history sparkline is REAL DATA — the last 12 probe durations this
-//     session. It is drawn as a bar per sample, not a decorative gradient.
-//   · MOTION dial 2: bars fade in; no looping animation.
-// Contrast: readouts are --color-terminal-text on --color-terminal; the
-// sparkline's idle bars use --color-border (3.4:1 against --color-surface,
-// clearing SC 1.4.11's 3:1 for non-text), and active bars use brand-500.
+
 import { useState } from "react";
 import { Card, Button } from "@/shared/components";
 import { translate } from "@/i18n/runtime";
+import BaseAddress from "../components/BaseAddress";
 import EndpointShore from "../components/EndpointShore";
-import { useEndpointFacade } from "../hooks/useEndpointFacade";
+import styles from "../components/Endpoint.module.css";
+import { useEndpoint } from "../EndpointProvider";
 
 const PROBE_TIMEOUT_MS = 5000;
 const MAX_SAMPLES = 12;
 
 export default function DiagnosticsClient() {
-  const c = useEndpointFacade();
+  const c = useEndpoint();
   const { baseUrl, keys, tunnelEnabled, tunnelReachable, tsEnabled, tsReachable, isRemoteHost } = c;
   const [probe, setProbe] = useState({ state: "idle", ms: null, at: null, error: null });
   const [samples, setSamples] = useState([]);
@@ -64,9 +50,7 @@ export default function DiagnosticsClient() {
 
   return (
     <EndpointShore
-      title="Diagnostics"
-      subtitle="What this browser measured just now — one real request, its latency, and the transports' live posture."
-      icon="monitor_heart"
+      section="diagnostics"
       error={c.error}
       onRetry={c.reload}
       loading={c.loading}

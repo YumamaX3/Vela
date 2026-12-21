@@ -70,10 +70,10 @@ export default function PageShell({
           animates this header as a top-level block of the page; wearing a
           second entrance on a deck-animated element is precisely what the
           note at the top of this file says the shell will not do. */}
-      <header className="flex flex-wrap items-start gap-4 mb-6 lg:mb-8">
+      <header className="flex flex-wrap items-center gap-3 sm:gap-4 mb-5 lg:mb-6">
         {icon ? (
           <span
-            className="mast-compass-tile flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-brand)] bg-brand-500/10 text-brand-500"
+            className="hidden sm:flex size-12 shrink-0 items-center justify-center rounded-[18px] bg-brand-500/10 text-brand-700 dark:text-brand-300"
             aria-hidden="true"
           >
             <span className="material-symbols-outlined text-[22px]">{icon}</span>
@@ -86,7 +86,7 @@ export default function PageShell({
               {eyebrow}
             </p>
           ) : null}
-          <h1 className="mast-tide relative inline-block text-xl lg:text-2xl font-semibold text-text-main leading-tight">
+          <h1 className="relative inline-block text-2xl tracking-tight lg:text-[28px] font-semibold text-text-main leading-tight">
             {title}
           </h1>
           {subtitle ? (
@@ -95,7 +95,7 @@ export default function PageShell({
         </div>
 
         {actions ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>
         ) : null}
       </header>
 

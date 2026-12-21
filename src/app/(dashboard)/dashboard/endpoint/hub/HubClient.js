@@ -1,65 +1,36 @@
 "use client";
-// HubClient — the Endpoint hub, the front door over the FIVE separated shores
-// (sealed plan §3.1 · W4).
-//
-// WHY A HUB EXISTS AT ALL: separating the console into five routes moved every
-// subject to its own address, and an address book with no cover is not a front
-// door. The hub answers the operator's first question — "what is this fleet's
-// posture right now?" — then shows what the gateway has been serving (the
-// recent requests the Log Harbor reads), and finally offers the doors as
-// navigable cards. Nothing here is a second dashboard: every fleet number is
-// from the facade, every recent request is the same wire the Log Harbor reads,
-// and every card links to the page that owns its subject.
-//
-// The census is stated HONESTLY: the server's own census when it has answered
-// (it agrees with the API), the client's derivation while it is in flight — and
-// the label SAYS which one is on screen. A count that quietly switched source
-// between two renders would be a lie told by a relabeling.
-//
-// RECENT ACTIVITY IS HONEST WHEN IT IS EMPTY: a fresh boot has served no
-// requests, and the card says "no requests yet" rather than inventing a row.
-// A failed read says so, separating "nothing has happened" from "I could not
-// look," which are different truths a blank table would blur.
-//
-// The hub deliberately never gates on `c.loading`. A front door that shows a
-// skeleton until the fleet answers hides the doors — the only thing on this
-// page that matters if the load has failed. It renders immediately; the census,
-// the pulse and the requests fill in, or the banner says why they did not.
+
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { translate } from "@/i18n/runtime";
+import { useEffect, useMemo, useState } from "react";
+import BaseAddress from "../components/BaseAddress";
 import EndpointShore from "../components/EndpointShore";
+import styles from "../components/Endpoint.module.css";
 import LiveRequestPulse from "../components/LiveRequestPulse";
-import { useEndpointFacade } from "../hooks/useEndpointFacade";
+import { useEndpoint } from "../EndpointProvider";
 import { ENDPOINT_LENSES } from "../lib/endpointDoors";
-import { SectionCard } from "../../proxy/components";
+import SectionCard from "../../proxy/components/SectionCard";
 import { postureOf } from "../lib/keyFormat";
 
 /** One posture tile — the count, its label, and the tone that carries it. */
 function PostureTile({ label, count, tone }) {
   const toneClass = {
-    emerald: "text-emerald-600 dark:text-emerald-400",
-    amber: "text-amber-600 dark:text-amber-400",
-    red: "text-red-500",
+    emerald: "text-emerald-700 dark:text-emerald-400",
+    amber: "text-amber-700 dark:text-amber-400",
+    red: "text-red-700 dark:text-red-300",
     muted: "text-text-muted",
   }[tone] || "text-text-main";
   return (
-    <div className="flex flex-col gap-0.5 rounded-[12px] border border-border-subtle bg-surface-2/30 px-3 py-2">
-      <span className={`text-lg font-semibold tabular-nums ${toneClass}`}>{count}</span>
-      <span className="text-2xs text-text-muted">{label}</span>
+    <div className="flex flex-col gap-1">
+      <span className="text-xs text-text-muted">{translate(label)}</span>
+      <span className={`text-xl font-semibold tabular-nums ${toneClass}`}>{count ?? "—"}</span>
     </div>
   );
 }
 
 /** A recent request's time — compact, no locale drift. */
-function logTime(t) {
-  if (!t) return "—";
-  const d = new Date(t);
-  if (Number.isNaN(d.getTime())) return "—";
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
-}
-
 export default function HubClient() {
-  const c = useEndpointFacade();
+  const c = useEndpoint();
 
   // Recent activity — the same 200-row ring the Log Harbor reads, sliced here.
   // Not in the store on purpose: the request log is a separate current from the
@@ -68,11 +39,11 @@ export default function HubClient() {
   const [logs, setLogs] = useState({ status: "loading", rows: [] });
 
   useEffect(() => {
-    let alive = true;
+    const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetch("/api/usage/request-logs", { cache: "no-store" });
-        if (!alive) return;
+        const res = await fetch("/api/usage/request-logs", { cache: "no-store", signal: controller.signal });
+        if (controller.signal.aborted) return;
         if (res.ok) {
           const rows = await res.json();
           setLogs({ status: "ok", rows: Array.isArray(rows) ? rows : [] });
@@ -80,55 +51,80 @@ export default function HubClient() {
           setLogs({ status: "error", rows: [] });
         }
       } catch {
-        if (alive) setLogs({ status: "error", rows: [] });
+        if (!controller.signal.aborted) setLogs({ status: "error", rows: [] });
       }
     })();
     return () => {
-      alive = false;
+      controller.abort();
     };
   }, []);
 
-  // The census, derived from the rows in hand — the honest fallback while the
-  // server's own census is unavailable, and the label says which is on screen.
-  const derived = c.keys.reduce(
-    (acc, k) => {
-      const p = postureOf(k);
-      acc[p] = (acc[p] || 0) + 1;
-      return acc;
-    },
-    { active: 0, paused: 0, expiring: 0, expired: 0 }
-  );
-  const scoped = c.keys.filter((k) => Array.isArray(k.allowedModels) && k.allowedModels.length > 0).length;
-  const limited = c.keys.filter((k) => k.rateLimitRpm != null || k.tokenBudgetDaily != null || k.spendCapDailyCents != null).length;
-  const idle = c.keys.filter((k) => !c.keyUsage[k.id]).length;
+  // One pass over the loaded keys. The usage stream updates independently.
+  const counts = useMemo(() => {
+    if (c.loading || c.error) return {};
+    const result = { active: 0, paused: 0, expiring: 0, expired: 0, scoped: 0, limited: 0, idle: 0 };
+    for (const key of c.keys) {
+      result[postureOf(key)]++;
+      if (key.allowedModels?.length) result.scoped++;
+      if (key.rateLimitRpm != null || key.tokenBudgetDaily != null || key.spendCapDailyCents != null) result.limited++;
+      if (!c.keyUsage[key.id]) result.idle++;
+    }
+    return result;
+  }, [c.loading, c.error, c.keys, c.keyUsage]);
+  const ready = !c.loading && !c.error;
 
   return (
     <EndpointShore
-      title="Endpoint"
-      subtitle="One gateway, five doors: the fleet, its access, its safety, its health — and the front door you are standing on."
-      icon="api"
+      section="hub"
       error={c.error}
       onRetry={c.reload}
     >
-      {/* The posture census — one row of tiles, the operator's first question. */}
-      <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <PostureTile label="Active" count={derived.active} tone="emerald" />
-          <PostureTile label="Paused" count={derived.paused} tone={derived.paused > 0 ? "amber" : "muted"} />
-          <PostureTile label="Expiring" count={derived.expiring} tone={derived.expiring > 0 ? "amber" : "muted"} />
-          <PostureTile label="Expired" count={derived.expired} tone={derived.expired > 0 ? "red" : "muted"} />
+      <BaseAddress />
+      <nav className={styles.destinations} aria-label={translate("Endpoint sections")}>
+        {ENDPOINT_LENSES.map((door) => {
+          const chip = ready && typeof door.chip === "function" ? door.chip(c) : null;
+          return (
+            <Link
+              key={door.href}
+              href={door.href}
+              className="group"
+            >
+              <span className={styles.glyph}>
+                <span className="material-symbols-outlined text-xl" aria-hidden="true">
+                  {door.icon}
+                </span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-text-main">{translate(door.label)}</span>
+                  {chip ? <span className="text-2xs text-text-muted">{chip}</span> : null}
+                </span>
+                <span className="mt-1 block text-xs text-text-muted">{translate(door.blurb)}</span>
+              </span>
+              <span
+                className="material-symbols-outlined text-lg text-text-subtle motion-control group-hover:translate-x-0.5"
+                aria-hidden="true"
+              >
+                arrow_forward
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <SectionCard title={translate("Key status")} icon="vpn_key" count={ready ? c.keys.length : null}>
+        <div className={styles.census}>
+          <PostureTile label="Active" count={counts.active} tone="emerald" />
+          <PostureTile label="Paused" count={counts.paused} tone={counts.paused ? "amber" : "muted"} />
+          <PostureTile label="Expiring" count={counts.expiring} tone={counts.expiring ? "amber" : "muted"} />
+          <PostureTile label="Expired" count={counts.expired} tone={counts.expired ? "red" : "muted"} />
+          <PostureTile label="Model restrictions" count={counts.scoped} />
+          <PostureTile label="Usage limits" count={counts.limited} />
+          <PostureTile label="No traffic in window" count={counts.idle} />
+          <PostureTile label="Controls to set" count={ready ? c.missingControls : null} tone={c.missingControls ? "amber" : "muted"} />
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <PostureTile label="Scoped" count={scoped} tone="muted" />
-          <PostureTile label="Limited" count={limited} tone="muted" />
-          <PostureTile label="No traffic in window" count={idle} tone="muted" />
-          <PostureTile label="Controls to set" count={c.missingControls} tone={c.missingControls > 0 ? "amber" : "emerald"} />
-        </div>
-        <p className="text-3xs text-text-muted">
-          Counts are this browser&apos;s own derivation over the fleet in hand — the server&apos;s census answers on the
-          Keys shore&apos;s rail.
-        </p>
-      </div>
+        <p className="text-xs text-text-muted">{translate("Calculated from keys loaded in this browser.")}</p>
+      </SectionCard>
 
       {/* The live pulse — the gateway's heartbeat, additive by law. */}
       <LiveRequestPulse period={c.usagePeriod} />
@@ -143,7 +139,7 @@ export default function HubClient() {
             href="/dashboard/usage"
             className="text-xs font-medium text-brand-500 underline decoration-dotted underline-offset-2"
           >
-            Open the Log Harbor
+            View usage
           </Link>
         }
       >
@@ -159,7 +155,7 @@ export default function HubClient() {
               <thead>
                 <tr className="border-b border-border-subtle text-2xs uppercase tracking-wide text-text-muted">
                   <th className="px-4 py-1.5 font-medium">When</th>
-                  <th className="px-4 py-1.5 font-medium">Key</th>
+                  <th className="px-4 py-1.5 font-medium">Account</th>
                   <th className="px-4 py-1.5 font-medium">Model</th>
                   <th className="px-4 py-1.5 font-medium">Outcome</th>
                   <th className="px-4 py-1.5 text-right font-medium">Tokens (in/out)</th>
@@ -190,9 +186,9 @@ export default function HubClient() {
                       {failed ? (
                         <span className="text-2xs font-medium text-red-500">refused</span>
                       ) : succeeded ? (
-                        <span className="text-2xs font-medium text-emerald-600 dark:text-emerald-400">ok</span>
+                        <span className="text-2xs font-medium text-emerald-700 dark:text-emerald-400">ok</span>
                       ) : (
-                        <span className="text-2xs font-medium text-amber-600 dark:text-amber-400">{status.toLowerCase()}</span>
+                        <span className="text-2xs font-medium text-amber-700 dark:text-amber-400">{status.toLowerCase()}</span>
                       )}
                     </td>
                     <td className="px-4 py-1.5 text-right text-2xs tabular-nums text-text-muted">
@@ -205,44 +201,6 @@ export default function HubClient() {
             </table>
           </div>
         )}
-      </SectionCard>
-
-      <SectionCard
-        title="Every lens"
-        icon="space_dashboard"
-        description="Each shore owns one subject and one address. The fleet store is shared, so walking between them costs no refetch."
-      >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {ENDPOINT_LENSES.map((door) => {
-            const chip = typeof door.chip === "function" ? door.chip(c) : null;
-            return (
-              <Link
-                key={door.href}
-                href={door.href}
-                className="group flex items-start gap-3 rounded-[14px] border border-border-subtle bg-surface-2/30 p-4 motion-control hover:border-brand-500/40 hover:bg-surface-2/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-              >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-brand)] bg-brand-500/10 text-brand-500">
-                  <span className="material-symbols-outlined text-xl" aria-hidden="true">
-                    {door.icon}
-                  </span>
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-text-main">{door.label}</span>
-                    {chip ? <span className="text-2xs text-text-muted">{chip}</span> : null}
-                  </span>
-                  <span className="mt-1 block text-xs text-text-muted">{door.blurb}</span>
-                </span>
-                <span
-                  className="material-symbols-outlined text-lg text-text-subtle motion-control group-hover:translate-x-0.5"
-                  aria-hidden="true"
-                >
-                  arrow_forward
-                </span>
-              </Link>
-            );
-          })}
-        </div>
       </SectionCard>
     </EndpointShore>
   );

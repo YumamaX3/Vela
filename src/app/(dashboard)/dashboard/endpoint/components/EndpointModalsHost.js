@@ -9,13 +9,15 @@
 // provider, so a dialog opened on one shore survives a walk to another (the
 // never-strand law the old shell enforced, now across routes).
 //
-// It mounts the facade itself and passes it down, exactly as the old shell
-// passed its controller: the ceremonies are overlays, not panels, and they read
-// the same current the shores read.
-import EndpointModals from "./modals/EndpointModals";
-import { useEndpointFacade } from "../hooks/useEndpointFacade";
+import dynamic from "next/dynamic";
+import { useEndpoint } from "../EndpointProvider";
+
+const EndpointModals = dynamic(() => import("./modals/EndpointModals"));
 
 export default function EndpointModalsHost() {
-  const c = useEndpointFacade();
+  const c = useEndpoint();
+  if (!(c.showAddModal || c.createdKey || c.editingKey || c.scopePickerFor ||
+    c.showEnableTunnelModal || c.showDisableTunnelModal || c.showTsModal ||
+    c.showDisableTsModal || c.confirmState)) return null;
   return <EndpointModals c={c} />;
 }

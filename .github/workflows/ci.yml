@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+
+jobs:
+  register-and-fast-lane:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # W0.5's mechanical arm: the register is the sealing authority; a lying
+      # register blocks the lane before any test spends a minute.
+      - name: Register gate
+        run: node scripts/verify-register.mjs
+
+      # Fast lane: touched suites only (by git diff against the base), per the
+      # plan's §3.1.1 — the full battery is reserved for R-seal pushes.
+      - name: Touched suites (fast lane)
+        shell: pwsh
+        run: |
+          $base = if ($env:GITHUB_BASE_REF) { "origin/$env:GITHUB_BASE_REF" } else { "HEAD~1" }
+          git fetch --no-tags --depth=50 origin $base 2>$null
+          $files = git diff --name-only $base...HEAD -- tests "*.test.js" "*.test.jsx" | Sort-Object -Unique
+          if (-not $files) { $files = git diff --name-only HEAD~1...HEAD -- tests "*.test.js" "*.test.jsx" | Sort-Object -Unique }
+          if (-not $files) { Write-Host "No touched test files — fast lane idle"; exit 0 }
+          Write-Host "Touched: $($files -join ', ')"
+          npx vitest run @files --reporter=dot
+
+      # The six snapshot verifiers + eslint on touched files ride the same
+      # fast lane; new-fail names block, flake classes isolate-and-retry.
+      - name: Lint touched files
+        shell: pwsh
+        run: |
+          $files = git diff --name-only HEAD~1...HEAD -- "*.js" "*.jsx" "*.mjs" | Where-Object { $_ -notmatch "^.omp|node_modules" }
+          if (-not $files) { exit 0 }
+          npx eslint @files

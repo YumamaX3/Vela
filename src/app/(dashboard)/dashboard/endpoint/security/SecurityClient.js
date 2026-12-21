@@ -1,17 +1,12 @@
 "use client";
-// SecurityClient — the Security shore: the controls that decide whether this
-// gateway is safe to expose. The old `?tab=security`, now a URL (§3.1 · W3).
-//
-// The subject is the moved SecurityTab, VERBATIM (R-31): the verdict first, the
-// three control rows, the isLoginUnsafe warning. What changed is only its
-// address and the frame around it — the verdict's arithmetic
-// (`missingControls`/`exposed`) comes from the facade, never recomputed here.
+
 import { Card, Toggle } from "@/shared/components";
 import { translate } from "@/i18n/runtime";
 import SecurityWarning from "../components/endpoint/SecurityWarning";
 import Tooltip from "../components/endpoint/Tooltip";
 import EndpointShore from "../components/EndpointShore";
-import { useEndpointFacade } from "../hooks/useEndpointFacade";
+import styles from "../components/Endpoint.module.css";
+import { useEndpoint } from "../EndpointProvider";
 
 /** One control: what it is, whether it is on, and why it matters. */
 function ControlRow({ icon, title, description, checked, onChange, onLabel, offLabel, warn, disabled }) {
@@ -46,7 +41,7 @@ function ControlRow({ icon, title, description, checked, onChange, onLabel, offL
 }
 
 export default function SecurityClient() {
-  const c = useEndpointFacade();
+  const c = useEndpoint();
   const {
     requireApiKey, handleRequireApiKey,
     requireLogin, hasPassword,
@@ -64,9 +59,7 @@ export default function SecurityClient() {
 
   return (
     <EndpointShore
-      title="Security"
-      subtitle="The controls that decide whether this gateway is safe to expose — each stated as a fact, not a mood."
-      icon="shield_lock"
+      section="security"
       error={c.error}
       onRetry={c.reload}
       loading={c.loading}
