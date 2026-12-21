@@ -1,3 +1,18 @@
+# v1.3.1 — The Mast Re-cut ⛵🔧💜
+
+> *"A tag names a moment; an image names a harbor. When the two part, the harbor is what the sailors find."*
+
+**The change.** A forward patch over v1.3.0. The v1.3.0 image build failed at the lockfile verifier: `package-lock.json` had been regenerated with npm 11, which drops the top-level `@emnapi/core` and `@emnapi/wasi-threads` entries that npm 10 (the image's own npm) requires for its platform-complete resolve. The published `v1.3.0` tag could not be re-pointed (force push is barred by the ward), so the heal rides a new tag instead: **v1.3.1 on the healed history**. v1.3.0's failed Release stays as honest history.
+
+**🔧 Fixes**
+- **The lock, restored** — `@emnapi/core` 1.11.3 and `@emnapi/wasi-threads` 1.2.3 copied verbatim from the last known-good lock (never re-derived). `node scripts/verify-lockfile-npm10.mjs` answers ✅ npm-10-compatible.
+- **The lesson, recorded** — `npx -y npm@10.9.8 install --package-lock-only` answers *"up to date"* on a defective lock and repairs nothing; the entries must be restored deliberately. The global npm (11.8.0) is the hand that drops them.
+- **The version pins move with the tide** — package.json, package-lock.json, and the example compose image pin to 1.3.1.
+
+**🧪 Proof**
+- `verify-lockfile-npm10.mjs` ✅; the pin guard 4/5 (the fifth is the tag-history case, red at pristine, waiting on this very tag); the Docker build mints both `1.3.1` and `latest` from the good lock.
+
+
 # v1.3.0 — The Full Refit ⛵🌊💜
 
 > *"A harbor is not kept by the ships it remembers, but by every rope re-tested before the storm."
