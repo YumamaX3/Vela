@@ -64,33 +64,53 @@ export function getProviderSetting(params, key) {
 }
 
 /**
- * Resolve base URL with optional override from providerOptions.baseUrl.
+ * Resolve the search base URL by WHO chose the address.
  *
- * The override is client-controlled and therefore SSRF-hardened: only public
- * http(s) URLs are accepted (internal/private/loopback/metadata addresses are
- * rejected via assertPublicUrl). The provider's own configured baseUrl is
- * trusted as-is (admin-controlled).
+ * The operator's stored `providerSpecificData.baseUrl` (or the registry
+ * default) is trusted as-is: a self-hosted SearXNG on a LAN address is a
+ * legitimate target. A `providerOptions.baseUrl` from the REQUEST BODY is
+ * another matter — the stored provider key is sent to whatever host it names,
+ * so the client choice is honoured only when no credential travels with the
+ * call (an authType:"none" provider), and even then only for public http(s).
  *
  * @param {SearchProviderConfig} config
  * @param {SearchRequestParams} params
  * @returns {string}
  */
 export function resolveBaseUrl(config, params) {
-  const override = getProviderSetting(params, "baseUrl");
-  if (override) {
-    // SSRF guard: client-supplied base URLs must be public http(s) only.
-    let parsed;
-    try {
-      parsed = new URL(override);
-    } catch {
-      throw new Error(`Invalid baseUrl: ${override}`);
-    }
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      throw new Error(`Invalid baseUrl protocol: ${parsed.protocol}`);
-    }
-    assertPublicUrl(override);
+  const clientOverride = nonEmptyUrl(params?.providerOptions?.baseUrl);
+  const operatorOverride = nonEmptyUrl(params?.providerSpecificData?.baseUrl);
+
+  if (clientOverride && params?.token) {
+    throw new Error("Blocked URL: client baseUrl override is not allowed when credentials are attached");
   }
-  return (override || config.baseUrl).replace(/\/+$/, "");
+  if (clientOverride) {
+    // No credential rides with this call, but the address is still
+    // client-chosen: public http(s) only.
+    assertHttpUrl(clientOverride, "baseUrl");
+    assertPublicUrl(clientOverride);
+    return clientOverride.replace(/\/+$/, "");
+  }
+
+  const chosen = operatorOverride || config.baseUrl;
+  assertHttpUrl(chosen, "baseUrl");
+  return chosen.replace(/\/+$/, "");
+}
+
+function nonEmptyUrl(value) {
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
+}
+
+function assertHttpUrl(rawUrl, label) {
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error(`Invalid ${label}: ${rawUrl}`);
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(`Invalid ${label} protocol: ${parsed.protocol}`);
+  }
 }
 
 /**

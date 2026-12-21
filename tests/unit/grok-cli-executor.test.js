@@ -61,6 +61,18 @@ describe("grok-cli registry", () => {
 });
 
 describe("GrokCliExecutor", () => {
+  // One request, run the way base.execute runs it: transform, then build the
+  // headers from THAT request's own body + call-local. Executors are
+  // singletons and keep no per-request state, so this is the only honest way
+  // to pair a transform with its headers.
+  const runRequest = (ex, model, body, creds, requestOptions = {}) => {
+    const ctx = { ...requestOptions, rawBody: body };
+    const transformed = ex.transformRequest(model, body, true, creds);
+    ctx.body = transformed;
+    const headers = ex.buildHeaders(creds, true, ex.buildUrl(), model, transformed, ctx);
+    return { transformed, headers, ctx };
+  };
+
   let executor;
 
   beforeEach(() => {
@@ -80,19 +92,12 @@ describe("GrokCliExecutor", () => {
   });
 
   it("buildHeaders sets CLI fingerprint + session headers", () => {
-    executor._currentSessionId = "sess-abc";
-    executor._currentReqId = "req-xyz";
-    executor._agentId = "agent-1";
-    executor._currentModel = "grok-4.5";
-    executor._currentTurnIdx = 3;
-
-    const headers = executor.buildHeaders(
-      {
-        accessToken: "tok_test",
-        providerSpecificData: { email: "u@example.com", userId: "uid-1" },
-      },
-      true
-    );
+    const creds = {
+      accessToken: "tok_test",
+      connectionId: "conn-abc",
+      providerSpecificData: { email: "u@example.com", userId: "uid-1" },
+    };
+    const { headers } = runRequest(executor, "grok-4.5", { model: "grok-4.5", session_id: "sess-abc", input: [{ type: "message", role: "user", content: "hi" }] }, creds);
 
     expect(headers.Authorization).toBe("Bearer tok_test");
     expect(headers.Accept).toBe("text/event-stream");
@@ -101,9 +106,9 @@ describe("GrokCliExecutor", () => {
     expect(headers["x-grok-client-version"]).toBe("0.2.99");
     expect(headers["x-grok-session-id"]).toBe("sess-abc");
     expect(headers["x-grok-conv-id"]).toBe("sess-abc");
-    expect(headers["x-grok-req-id"]).toBe("req-xyz");
-    expect(headers["x-grok-turn-idx"]).toBe("3");
-    expect(headers["x-grok-agent-id"]).toBe("agent-1");
+    expect(headers["x-grok-req-id"]).toMatch(/[0-9a-f-]{36}/);
+    expect(Number(headers["x-grok-turn-idx"])).toBeGreaterThanOrEqual(1);
+    expect(headers["x-grok-agent-id"]).toBeUndefined();
     expect(headers["x-grok-model-override"]).toBe("grok-4.5");
     expect(headers["x-compaction-at"]).toBeUndefined();
     expect(headers["x-email"]).toBe("u@example.com");
@@ -111,24 +116,23 @@ describe("GrokCliExecutor", () => {
     expect(headers["x-authenticateresponse"]).toBeUndefined();
   });
 
-  it("buildHeaders falls back to top-level email/userId (OAuth mapTokens shape)", () => {
-    executor._currentSessionId = "sess-top";
-    executor._currentReqId = "req-top";
+  it("buildHeaders carries THIS request's agent id from the call-local (a device id never leaks across connections)", () => {
+    const { headers } = runRequest(executor, "grok-4.5", { model: "grok-4.5", session_id: "sess-agent", input: [] }, { accessToken: "tok_test" }, { agentId: "agent-1" });
+    expect(headers["x-grok-agent-id"]).toBe("agent-1");
+  });
 
-    const headers = executor.buildHeaders(
-      {
-        accessToken: "tok_test",
-        email: "top@example.com",
-        // userId only top-level; psd has neither email nor userId
-        providerSpecificData: { authMethod: "device_code" },
-      },
-      true
-    );
+  it("buildHeaders falls back to top-level email/userId (OAuth mapTokens shape)", () => {
+    const creds = {
+      accessToken: "tok_test",
+      email: "top@example.com",
+      // userId only top-level; psd has neither email nor userId
+      providerSpecificData: { authMethod: "device_code" },
+    };
+    const { headers } = runRequest(executor, "grok-4.5", { model: "grok-4.5", session_id: "sess-top", input: [] }, creds);
 
     expect(headers["x-email"]).toBe("top@example.com");
     expect(headers["x-userid"]).toBeUndefined();
   });
-
   it("transformRequest normalizes Responses body like official CLI", () => {
     const body = {
       model: "grok-4.5-high",
@@ -166,7 +170,7 @@ describe("GrokCliExecutor", () => {
     expect(out.user).toBeUndefined();
     expect(Array.isArray(out.input)).toBe(true);
     expect(out.input.length).toBeGreaterThan(0);
-    expect(executor._currentTurnIdx).toBe(1);
+    expect(out.__grokRequest.turnIdx).toBe(1);
 
     // tools flattened + hosted tools kept
     expect(out.tools).toHaveLength(3);
@@ -365,58 +369,36 @@ describe("GrokCliExecutor", () => {
     };
 
     // Turn 1: one user message
-    executor.transformRequest(
-      "grok-4.5",
-      {
-        model: "grok-4.5",
-        input: [
-          { type: "message", role: "system", content: "sys" },
-          { type: "message", role: "user", content: "hi" },
-        ],
-      },
-      true,
-      creds
-    );
-    expect(executor._currentSessionId).toBeTruthy();
-    expect(executor._currentTurnIdx).toBe(1);
-    let headers = executor.buildHeaders({ accessToken: "t" }, true);
-    expect(headers["x-grok-turn-idx"]).toBe("1");
-    expect(headers["x-grok-session-id"]).toBe(executor._currentSessionId);
-    expect(headers["x-grok-conv-id"]).toBe(executor._currentSessionId);
-
-    const sessionId = executor._currentSessionId;
+    const t1 = runRequest(executor, "grok-4.5", {
+      model: "grok-4.5",
+      input: [
+        { type: "message", role: "system", content: "sys" },
+        { type: "message", role: "user", content: "hi" },
+      ],
+    }, creds);
+    expect(t1.headers["x-grok-turn-idx"]).toBe("1");
+    expect(t1.headers["x-grok-session-id"]).toBe("stable-session-xyz");
+    expect(t1.headers["x-grok-conv-id"]).toBe(t1.headers["x-grok-session-id"]);
 
     // Turn 2: full history with two user messages
-    executor.transformRequest(
-      "grok-4.5",
-      {
-        model: "grok-4.5",
-        input: [
-          { type: "message", role: "system", content: "sys" },
-          { type: "message", role: "user", content: "hi" },
-          { type: "message", role: "assistant", content: "hello" },
-          { type: "message", role: "user", content: "next" },
-        ],
-      },
-      true,
-      creds
-    );
-    expect(executor._currentSessionId).toBe(sessionId);
-    expect(executor._currentTurnIdx).toBe(2);
-    headers = executor.buildHeaders({ accessToken: "t" }, true);
-    expect(headers["x-grok-turn-idx"]).toBe("2");
+    const t2 = runRequest(executor, "grok-4.5", {
+      model: "grok-4.5",
+      input: [
+        { type: "message", role: "system", content: "sys" },
+        { type: "message", role: "user", content: "hi" },
+        { type: "message", role: "assistant", content: "hello" },
+        { type: "message", role: "user", content: "next" },
+      ],
+    }, creds);
+    expect(t2.headers["x-grok-session-id"]).toBe(t1.headers["x-grok-session-id"]);
+    expect(t2.headers["x-grok-turn-idx"]).toBe("2");
 
     // Same session, a new delta-style request advances without relying on full history.
-    executor.transformRequest(
-      "grok-4.5",
-      {
-        model: "grok-4.5",
-        input: [{ type: "message", role: "user", content: "only latest" }],
-      },
-      true,
-      creds
-    );
-    expect(executor._currentTurnIdx).toBe(3);
+    const t3 = runRequest(executor, "grok-4.5", {
+      model: "grok-4.5",
+      input: [{ type: "message", role: "user", content: "only latest" }],
+    }, creds);
+    expect(t3.headers["x-grok-turn-idx"]).toBe("3");
   });
 
   it("countGrokCliUserTurns / resolveGrokCliTurnIdx helpers", () => {
@@ -443,22 +425,21 @@ describe("GrokCliExecutor", () => {
 
   it("keeps fallback session stable when assistant history appears", () => {
     const creds = { connectionId: "fallback-conn", rawHeaders: {} };
-    executor.transformRequest("grok-build", {
+    const { headers: first } = runRequest(executor, "grok-build", {
       model: "grok-build",
       input: [{ type: "message", role: "user", content: "first" }],
-    }, true, creds);
-    const firstSession = executor._currentSessionId;
+    }, creds);
 
-    executor.transformRequest("grok-build", {
+    const { headers: second } = runRequest(executor, "grok-build", {
       model: "grok-build",
       input: [
         { type: "message", role: "user", content: "first" },
         { type: "message", role: "assistant", content: "x".repeat(100) },
         { type: "message", role: "user", content: "second" },
       ],
-    }, true, creds);
-    expect(executor._currentSessionId).toBe(firstSession);
-    expect(executor._currentTurnIdx).toBe(2);
+    }, creds);
+    expect(second["x-grok-session-id"]).toBe(first["x-grok-session-id"]);
+    expect(second["x-grok-turn-idx"]).toBe("2");
   });
 
   it("does not advance turn index when retrying the same request body", () => {
@@ -467,10 +448,9 @@ describe("GrokCliExecutor", () => {
       input: [{ type: "message", role: "user", content: "retry me" }],
     };
     const creds = { connectionId: "retry-conn" };
-    executor.transformRequest("grok-build", body, true, creds);
-    const firstTurn = executor._currentTurnIdx;
-    executor.transformRequest("grok-build", body, true, creds);
-    expect(executor._currentTurnIdx).toBe(firstTurn);
+    const { headers: first } = runRequest(executor, "grok-build", body, creds);
+    const { headers: again } = runRequest(executor, "grok-build", body, creds);
+    expect(again["x-grok-turn-idx"]).toBe(first["x-grok-turn-idx"]);
   });
 
   it("bounds per-session turn state", () => {

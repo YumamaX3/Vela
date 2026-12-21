@@ -5,9 +5,9 @@ import { formatX509Certificate } from "@/lib/auth/saml.js";
 import { verifyDashboardAuthToken, AUTH_COOKIE_NAME } from "@/lib/auth/dashboardSession";
 
 async function canAccessTestRoute() {
-  const settings = await getSettings();
-  if (settings.requireLogin === false) return true;
-
+  // No anonymous access, in EITHER posture — the same law as oidc/test. Testing
+  // a single-sign-on setup is an operator action; the old `requireLogin === false
+  // → return true` let a caller with no credential at all probe the IdP config.
   const cookieStore = await cookies();
   const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
   return await verifyDashboardAuthToken(token);

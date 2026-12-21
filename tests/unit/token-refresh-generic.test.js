@@ -23,9 +23,13 @@ function mockFetchOnce(payload, { ok = true, status = 200 } = {}) {
 
 describe("refreshAccessToken — config-driven profiles", () => {
   beforeEach(() => { vi.clearAllMocks(); vi.resetModules(); global.fetch = originalFetch; });
-  afterEach(() => { global.fetch = originalFetch; });
+  afterEach(() => { global.fetch = originalFetch; delete process.env.VELA_OAUTH_IFLOW_CLIENT_ID; delete process.env.VELA_OAUTH_IFLOW_CLIENT_SECRET; });
 
   it("iflow: Basic Auth header from clientId:clientSecret, form body keeps client_secret", async () => {
+    // The iflow client pair lives in the environment (config/oauthClients.js).
+    // A suite that proves the wire shape supplies the credential the wire needs.
+    process.env.VELA_OAUTH_IFLOW_CLIENT_ID = "example-id-not-a-secret";
+    process.env.VELA_OAUTH_IFLOW_CLIENT_SECRET = "example-secret-not-real";
     const fm = mockFetchOnce({ access_token: "if-acc", refresh_token: "if-rot", expires_in: 3600 });
     const { refreshAccessToken } = await import("open-sse/services/tokenRefresh/providers.js");
 

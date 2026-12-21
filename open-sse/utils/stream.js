@@ -97,11 +97,15 @@ export function createSSEStream(options = {}) {
   // fired. finalizeStream() is idempotent and callable from transform() as
   // well as flush(), so the tail runs exactly once no matter how the stream
   // ends: terminal event, [DONE], or client hang-up.
+  //
+  // The pending-request release lives here for the same reason (H5): a client
+  // that closes right after a terminal frame cancels the reader and flush()
+  // never runs, so the connection stayed "pending" until the 60 s timer.
   let finalized = false;
   const finalizeStream = () => {
     if (finalized) return;
     finalized = true;
-
+    trackPendingRequest(model, provider, connectionId, false);
     const isPassthrough = mode === STREAM_MODE.PASSTHROUGH;
     let finalUsage = isPassthrough ? usage : state?.usage;
 
@@ -153,6 +157,7 @@ export function createSSEStream(options = {}) {
         if (mode === STREAM_MODE.PASSTHROUGH) {
           let output;
           let injectedUsage = false;
+          let passthroughTerminal = false;
 
           if (trimmed.startsWith("data:") && trimmed.slice(5).trim() !== "[DONE]") {
             try {
@@ -228,6 +233,7 @@ export function createSSEStream(options = {}) {
               }
 
               const isFinishChunk = parsed.choices?.[0]?.finish_reason;
+              passthroughTerminal = Boolean(isFinishChunk);
               if (isFinishChunk && !hasValidUsage(parsed.usage)) {
                 const estimated = estimateUsage(body, totalContentLength, FORMATS.OPENAI);
                 parsed.usage = filterUsageForFormat(estimated, FORMATS.OPENAI);
@@ -261,6 +267,9 @@ export function createSSEStream(options = {}) {
 
           reqLogger?.appendConvertedChunk?.(output);
           controller.enqueue(sharedEncoder.encode(output));
+          // A finish chunk the client can close on: release the pending entry
+          // once it is forwarded. flush() never runs when it hangs up here.
+          if (passthroughTerminal) finalizeStream();
           continue;
         }
 
@@ -301,6 +310,9 @@ export function createSSEStream(options = {}) {
           }
           streamDoneSent = true;
           if (keepsOpenAIResponsesFormat) openAIResponsesDoneSent = true;
+          // Release the pending entry now: a client that closes on [DONE]
+          // cancels the reader and flush() never runs. Idempotent with flush.
+          finalizeStream();
           continue;
         }
 
@@ -395,6 +407,12 @@ export function createSSEStream(options = {}) {
             reqLogger?.appendConvertedChunk?.(output);
             controller.enqueue(sharedEncoder.encode(output));
             sseEmittedCount++;
+
+            // A terminal frame the client can close on: a Claude message_stop,
+            // a Claude message_delta (the finish chunk) or an OpenAI finish
+            // chunk. Release the pending entry once it is sent — flush() never
+            // runs when the client hangs up here. Idempotent with flush.
+            if (isFinishChunk || item.type === "message_stop") finalizeStream();
           }
         }
       }
@@ -403,7 +421,6 @@ export function createSSEStream(options = {}) {
     flush(controller) {
       const evtSummary = Object.entries(eventTypeCounts).map(([k, v]) => `${k}=${v}`).join(",") || "none";
       dbg("SSE", `flush | provider=${provider} | model=${model} | recvLines=${sseLineCount} | emitted=${sseEmittedCount} | events=[${evtSummary}]`);
-      trackPendingRequest(model, provider, connectionId, false);
       try {
         const remaining = decoder.decode();
         if (remaining) buffer += remaining;

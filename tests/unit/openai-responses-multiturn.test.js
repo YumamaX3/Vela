@@ -176,6 +176,8 @@ describe("GrokCliExecutor multi-turn input", () => {
     }
     expect(out.include).toContain("reasoning.encrypted_content");
     expect(out.store).toBe(false);
-    expect(executor._currentTurnIdx).toBe(2);
+    // The turn index rides the per-request carrier (H1: stateless singletons —
+    // a field on the shared executor would race across concurrent requests).
+    expect(out.__grokRequest.turnIdx).toBe(2);
   });
 });

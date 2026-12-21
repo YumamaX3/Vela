@@ -45,10 +45,22 @@ export const WEBHOOK_EVENTS = ["usage", "quota", "error"];
 export const RETRY_DELAYS_MS = [1_000, 5_000];
 const TIMEOUT_MS = 5_000;
 
+// `scheme://host…` as the raw string spells it. The URL class is no use for
+// this: it reads "http:///hook" as the host "hook" and "http:hook" as the same,
+// so a prefix-shaped typo parses into a real destination and armed the channel.
+// The host may be anything the operator chose — a LAN address included — since
+// it is their egress to pick; only the shape is judged.
+const HTTP_URL_SHAPE = /^https?:\/\/[^\s/?#]/i;
+
 export function isHttpUrl(url) {
   if (typeof url !== "string") return false;
-  const trimmed = url.trim();
-  return trimmed.startsWith("http://") || trimmed.startsWith("https://");
+  if (!HTTP_URL_SHAPE.test(url.trim())) return false;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 /** Normalize the operator's event switches. Unknown names are dropped — a

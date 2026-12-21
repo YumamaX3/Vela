@@ -54,6 +54,28 @@ describe("W1 ssrfGuard — layer 1 (assertPublicUrl)", () => {
     expect(BLOCKED(assertPublicUrl, "http://[fd00::1]/x")).not.toBeNull();
   });
 
+  it("blocks Teredo 2001:0000::/32 — the tunnel that hides an IPv4 client in its low bits", () => {
+    // A Teredo address is 2001:0000:<serverIPv4>:<flags>:<obfuscated port>:<obfuscated clientIPv4>.
+    // The client IPv4 is bitwise INVERTED, so a tunnel to 127.0.0.1 carries ~127.0.0.1
+    // in its last 32 bits — and no string check for "127.0.0.1" would ever see it.
+    const teredoFor = (clientIPv4) => {
+      const octets = clientIPv4.split(".").map(Number);
+      const inv = (n) => (~n >>> 0) & 0xff;
+      const clientInv = octets.map(inv); // inverted, in network order
+      const hi = ((clientInv[0] << 8) | clientInv[1]).toString(16);
+      const lo = ((clientInv[2] << 8) | clientInv[3]).toString(16);
+      // Public Teredo server 65.61.0.1 (0x413d0001), flags 0, port 0x5bd5
+      return `http://[2001:0000:413d:0001:0000:5bd5:${hi}:${lo}]/x`;
+    };
+    for (const client of ["127.0.0.1", "10.0.0.1", "192.168.1.1", "172.16.0.1", "169.254.169.254", "100.64.0.1"]) {
+      expect(BLOCKED(assertPublicUrl, teredoFor(client)), `teredo → ${client} must be blocked`).not.toBeNull();
+    }
+    // A tunnel to a PUBLIC IPv4 client is a public target.
+    expect(BLOCKED(assertPublicUrl, teredoFor("104.18.32.7"))).toBeNull();
+    // Only the /32 is Teredo: 2001:0001:: is an ordinary (public) 2001:: address.
+    expect(BLOCKED(assertPublicUrl, "http://[2001:0001:413d:1::5bd5:ffff:fffe]/x")).toBeNull();
+  });
+
   it("blocks trailing-dot FQDN bypass", () => {
     expect(BLOCKED(assertPublicUrl, "http://localhost./x")).not.toBeNull();
     expect(BLOCKED(assertPublicUrl, "http://something.internal./x")).not.toBeNull();

@@ -12,19 +12,21 @@ export class GeminiCLIExecutor extends BaseExecutor {
     return `${this.config.baseUrl}:${action}`;
   }
 
-  buildHeaders(credentials, stream = true) {
+  // The base calls buildHeaders AFTER transformRequest and hands it the
+  // TRANSFORMED body — the wrapped `{ project, model, request }` carries the
+  // model — so the user agent is derived from this request's own body, never
+  // from a field on the shared singleton (a concurrent request overwrites it).
+  buildHeaders(credentials, stream = true, _url = null, _model = null, body = null) {
     return {
       "Content-Type": "application/json",
       "Authorization": `Bearer ${credentials.accessToken}`,
-      "User-Agent": geminiCLIUserAgent(this._currentModel),
+      "User-Agent": geminiCLIUserAgent(body?.model),
       "X-Goog-Api-Client": GEMINI_CLI_API_CLIENT,
       "Accept": stream ? "text/event-stream" : "application/json"
     };
   }
 
   transformRequest(model, body, stream, credentials) {
-    // Store model for use in buildHeaders (called by base.execute after transformRequest)
-    this._currentModel = model;
     // Cloud Code Assist wraps the Gemini payload: { project, model, request: <body> }
     if (body && body.request && body.model) return body;
     return {

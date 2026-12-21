@@ -106,8 +106,11 @@ async function handleChatInner(request, clientRawRequest = null) {
 
 /** The gate half of handleChat — resolves the key and returns its verdict. */
 async function gateChat(request, clientRawRequest, ctx) {
-  let body;
-  try {
+  // A caller that already parsed the body (the semantic-cache route) hands it
+  // over on clientRawRequest: trust it and skip the second parse, which held
+  // the payload twice. Every other caller passes none and parses here.
+  let body = clientRawRequest?.body;
+  if (body === undefined) try {
     body = await request.json();
   } catch {
     log.warn("CHAT", "the payload arrived waterlogged — invalid JSON");

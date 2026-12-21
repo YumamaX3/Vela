@@ -1,3 +1,6 @@
+import * as log from "@/sse/utils/logger.js";
+import { maskProxyUrlForRead } from "@/lib/db/repos/proxyRedaction";
+
 function normalizeString(value) {
   if (value === undefined || value === null) return "";
   return String(value).trim();
@@ -10,7 +13,9 @@ function validateProxyUrl(url) {
   if (/[\n\r`$]/.test(url)) return null;
   try {
     const parsed = new URL(url);
-    if (!ALLOWED_PROXY_SCHEMES.includes(parsed.protocol)) return null;
+    // "http://" with no host parsed fine and became the egress — a proxy URL
+    // needs a scheme off the proxy list AND a host to carry it.
+    if (!ALLOWED_PROXY_SCHEMES.includes(parsed.protocol) || !parsed.hostname) return null;
     return parsed.href;
   } catch {
     return null;
@@ -67,6 +72,10 @@ export function applyOutboundProxyEnv(
       process.env.ALL_PROXY = validated;
       process.env.VELA_PROXY_URL = validated;
       managed = true;
+    } else {
+      // Never silent: the operator typed a proxy URL that will not apply, and
+      // every upstream call is leaving DIRECT while the setting reads as saved.
+      log.error("PROXY", `outbound proxy URL refused — traffic stays direct until it is corrected: ${maskProxyUrlForRead(proxyUrl)}`);
     }
   }
 

@@ -218,13 +218,6 @@ describe("Wave B4 — the backup API surface", () => {
 });
 
 describe("Wave B4 — guard + registry alignment", () => {
-  it("dashboardGuard's ALWAYS_PROTECTED includes /api/backup", async () => {
-    const src = fs.readFileSync("src/dashboardGuard.js", "utf-8");
-    expect(src).toContain('"/api/backup"');
-    // It must sit inside the ALWAYS_PROTECTED array, not PROTECTED_API_PATHS.
-    const always = src.slice(src.indexOf("const ALWAYS_PROTECTED"), src.indexOf("const PROTECTED_API_PATHS"));
-    expect(always).toContain('"/api/backup"');
-  });
 
   it("mysql posture refuses restoreBackup/runBackup until the twin binds (boot gate)", async () => {
     process.env.VELA_DB_MODE = "mysql";

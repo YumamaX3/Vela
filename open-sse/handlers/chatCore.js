@@ -573,6 +573,11 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
     // provider.
     relayAuth: typeof credentials?.relayAuth === "string" ? credentials.relayAuth : "",
     relayVersion: Number(credentials?.relayVersion) || 1,
+    // The pool's "fail rather than fall back to direct" switch (auth.js stamps it
+    // on the credential). The dashboard promises it for the whole pool; without
+    // this the chat path — the one carrying most traffic — silently went direct
+    // whenever the proxy was down.
+    strictProxy: credentials?.providerSpecificData?.connectionProxyStrict === true,
   };
 
   if (proxyOptions.vercelRelayUrl) {

@@ -129,8 +129,9 @@ const ALWAYS_PROTECTED = [
   "/api/settings/database",
   "/api/version/shutdown",
   "/api/version/update",
-  "/api/oauth/cursor/auto-import",
-  "/api/oauth/kiro/auto-import",
+  // Every `/api/oauth/<provider>/auto-import` reads a host credential and hands
+  // it back; the class is fenced in LOCAL_ONLY_PATHS by shape (see below), which
+  // also gates local callers — so no name needs listing here.
   // Pricing Covenant: mutating endpoint that triggers server-side outbound fetches —
   // never public even when requireLogin is off. (It sits in ALWAYS_PROTECTED while the
   // wider /api/pricing/* prefix falls through to the deny-by-default /api/* branch
@@ -266,8 +267,6 @@ const LOCAL_ONLY_PATHS = [
   "/api/tunnel/tailscale-check",
   "/api/tunnel/enable",
   "/api/tunnel/disable",
-  "/api/oauth/cursor/auto-import",
-  "/api/oauth/kiro/auto-import",
   "/api/auth/reset-password",
   // Security Closure M2 — the headroom pair that was missed: `/restart` spawns a
   // child process exactly as `/start` does, and `/extras` writes the sidecar's own
@@ -286,8 +285,13 @@ const LOCAL_ONLY_PATHS = [
   "/api/pxpipe/restart",
 ];
 
+// Auto-imports read host credentials (IDE keychain, config file) and return them
+// in the body. Naming cursor and kiro left zed and xiaomi-mimo riding the read
+// arm, which passes without a credential wherever requireLogin is off. The class
+// is matched instead, so the next provider's auto-import is fenced before it exists.
+const OAUTH_AUTO_IMPORT_RE = /^\/api\/oauth\/[a-z0-9-]+\/auto-import$/;
+
 // The cli-tools WRITERS, matched by SHAPE rather than by name.
-//
 // Every `/api/cli-tools/<tool>-settings` route writes a file in the OPERATOR'S OWN
 // HOME — `~/.claude/settings.json`, `~/.codex/config.toml`, `~/.cline/…` — with
 // content shaped by the caller. That is precisely the class the single
@@ -305,7 +309,11 @@ const LOCAL_ONLY_PATHS = [
 const CLI_TOOL_WRITER_RE = /^\/api\/cli-tools\/[a-z0-9-]+-settings$/;
 
 function isLocalOnlyRoute(pathname) {
-  return LOCAL_ONLY_PATHS.some((p) => pathname.startsWith(p)) || CLI_TOOL_WRITER_RE.test(pathname);
+  return (
+    LOCAL_ONLY_PATHS.some((p) => pathname.startsWith(p)) ||
+    CLI_TOOL_WRITER_RE.test(pathname) ||
+    OAUTH_AUTO_IMPORT_RE.test(pathname)
+  );
 }
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);

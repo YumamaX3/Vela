@@ -38,6 +38,9 @@ describe("OpenCode Go model catalog", () => {
       "grok-4.7", "grok-4.6", "grok-4.5", "gpt-5.6-luna", "gpt-6-luna",
       "muse-spark-1.2-contributor", "muse-spark-1.3-contributor",
       "claude-haiku-5-5",
+      // Landed by v1.2.72 (The Six Harbors Gathered) as the systemone row; the
+      // list was last touched at v1.2.71 and never caught up.
+      "jev-1.14",
     ]);
   });
 });

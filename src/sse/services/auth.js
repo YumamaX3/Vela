@@ -158,6 +158,9 @@ async function buildVirtualNoAuthConnection(providerId) {
       connectionNoProxy: resolvedProxy.connectionNoProxy,
       connectionProxyPoolId: resolvedProxy.proxyPoolId || null,
       vercelRelayUrl: resolvedProxy.vercelRelayUrl || "",
+      // The pool's "fail rather than fall back to direct" switch, so the chat
+      // path honours the same promise the usage and quota doors already keep.
+      connectionProxyStrict: resolvedProxy.strictProxy === true,
     },
     // §5.2d — the relay secret travels TOP LEVEL, deliberately outside the
     // providerSpecificData block directly above it. That block is persisted:
@@ -445,6 +448,7 @@ async function selectConnection({ provider, providerId, excludeSet, preferredCon
       connectionNoProxy: resolvedProxy.connectionNoProxy,
       connectionProxyPoolId: resolvedProxy.proxyPoolId || null,
       vercelRelayUrl: resolvedProxy.vercelRelayUrl || "",
+      connectionProxyStrict: resolvedProxy.strictProxy === true,
     },
     // §5.2d — TOP LEVEL, not inside the providerSpecificData block above, for the
     // persistence reason documented at the noauth credential's stamping site

@@ -14,9 +14,20 @@ async function readRaw() {
   return row ? parseJson(row.data, {}) : {};
 }
 
+// Concurrent callers share ONE harbour read — the sqlite twin's law, and worth
+// more here: this read crosses the network. The slot is cleared the moment it
+// settles, so there is NO TTL and no staleness window.
+let inflight = null;
 export async function getSettings() {
-  const raw = await readRaw();
-  return mergeWithDefaults(raw);
+  if (inflight) return inflight;
+  inflight = (async () => {
+    try {
+      return mergeWithDefaults(await readRaw());
+    } finally {
+      inflight = null;
+    }
+  })();
+  return inflight;
 }
 
 // Atomic read-merge-write inside a connection-bound transaction.

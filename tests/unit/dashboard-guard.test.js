@@ -276,6 +276,51 @@ describe("dashboard guard local-only access", () => {
     expect(response.status).toBe(403);
     expect(response.body.error).toBe("Local only: CLI token required");
   });
+
+  // Every /api/oauth/<provider>/auto-import route reads a host credential (IDE
+  // keychain, config file) and returns it in the body. cursor and kiro were
+  // named by hand; zed and xiaomi-mimo were not, and rode the read arm — which
+  // passes with no credential wherever requireLogin is off. The class is now
+  // matched by shape, so these cases cover the four real providers AND a
+  // provider that does not exist yet.
+  describe("auto-import routes are fenced by class", () => {
+    const fenced = ["/api/oauth/zed/auto-import", "/api/oauth/xiaomi-mimo/auto-import", "/api/oauth/some-new-ide/auto-import"];
+    const local = (path) => localRequest(path, { host: "localhost:32060", origin: "http://localhost:32060" });
+    const remote = (path) => request(path, { host: "router.example.com", "x-9r-real-ip": "203.0.113.9" });
+
+    beforeEach(() => {
+      mocks.getSettings.mockResolvedValue({ requireLogin: false });
+    });
+
+    it.each(fenced)("refuses a REMOTE caller on %s even with requireLogin off", async (path) => {
+      const response = await proxy(remote(path));
+      expect(response.status).toBe(403);
+      expect(response.body.error).toBe("Local only: CLI token required");
+    });
+
+    it.each(fenced)("refuses a cross-site ORIGIN on loopback for %s", async (path) => {
+      const response = await proxy(localRequest(path, { host: "localhost:32060", origin: "http://evil.example.com" }));
+      expect(response.status).toBe(403);
+    });
+
+    it.each(fenced)("admits the box's own browser on %s when requireLogin is off", async (path) => {
+      const response = await proxy(local(path));
+      expect(response).toBe(mocks.nextResponse);
+    });
+
+    it.each(fenced)("refuses the box's own browser on %s when requireLogin is on and no session is held", async (path) => {
+      mocks.getSettings.mockResolvedValue({ requireLogin: true });
+      const response = await proxy(local(path));
+      expect(response.status).toBe(403);
+    });
+
+    it.each(fenced)("admits a held dashboard session on %s when requireLogin is on", async (path) => {
+      mocks.getSettings.mockResolvedValue({ requireLogin: true });
+      mocks.verifyDashboardAuthToken.mockResolvedValue(true);
+      const response = await proxy(local(path));
+      expect(response).toBe(mocks.nextResponse);
+    });
+  });
 });
 
 describe("dashboard guard helpers", () => {

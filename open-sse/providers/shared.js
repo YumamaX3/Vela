@@ -1,4 +1,5 @@
 import { platform, arch } from "os";
+import { getOauthClient } from "../config/oauthClients.js";
 
 // === OS/Arch helpers (Stainless fingerprint) ===
 export function mapStainlessOs() {
@@ -101,11 +102,8 @@ export const ANTIGRAVITY_IDE_VERSION = "2.24.0";
 export const ANTIGRAVITY_IDE_BASE_URL = "https://daily-cloudcode-pa.googleapis.com";
 export const ANTIGRAVITY_IDE_USER_AGENT = `antigravity/hub/${ANTIGRAVITY_IDE_VERSION} darwin/arm64`;
 
-// Antigravity OAuth client credentials (public CLI client — duplicated in usage.js + src/lib/oauth)
-export const ANTIGRAVITY_OAUTH_CLIENT = {
-  clientId: "1071006060591-tmhssin2h21lcre235vtolojh4g403ep.apps.googleusercontent.com",
-  clientSecret: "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"
-};
+// Antigravity OAuth client credentials — from the environment (config/oauthClients.js).
+export const ANTIGRAVITY_OAUTH_CLIENT = getOauthClient("antigravity");
 
 // OpenCode Console device sign-in public client (shared by opencode-go and opencode-zen).
 export const OPENCODE_CONSOLE_OAUTH = {
@@ -119,8 +117,5 @@ export const OPENCODE_CONSOLE_OAUTH = {
   userAgent: "opencode/1.18.31"
 };
 
-// Gemini (Google) OAuth client credentials (public CLI client — shared by gemini, gemini-cli, src/lib/oauth)
-export const GOOGLE_OAUTH_CLIENT = {
-  clientId: "681255809395-oo8ft2oprdrnp9e3aqf6av3hmdib135j.apps.googleusercontent.com",
-  clientSecret: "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"
-};
+// Gemini (Google) OAuth client credentials — from the environment (config/oauthClients.js).
+export const GOOGLE_OAUTH_CLIENT = getOauthClient("gemini");

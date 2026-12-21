@@ -1,3 +1,4 @@
+import { getOauthClient } from "../../config/oauthClients.js";
 export default {
   id: "iflow",
   hidden: true,
@@ -38,8 +39,7 @@ export default {
     { id: "iflow-rome-30ba3b", name: "iFlow ROME" },
   ],
   oauth: {
-    clientId: "10009311001",
-    clientSecret: "4Z3YjXycVsQvyGF1etiNlIBB4RsqSDtW",
+    ...(getOauthClient("iflow") || {}),
     authorizeUrl: "https://iflow.cn/oauth",
     tokenUrl: "https://iflow.cn/oauth/token",
     userInfoUrl: "https://iflow.cn/api/oauth/getUserInfo",

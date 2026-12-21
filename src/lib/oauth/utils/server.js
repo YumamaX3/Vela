@@ -215,6 +215,16 @@ export function startCodexProxy(appPort) {
 
       // Mode A: server-side exchange (session registered)
       if (session) {
+        // A session is exchanged ONCE. While the first callback awaits its
+        // token, a second carrying the same state finds the session still
+        // "pending" and would run a duplicate exchange — a second connection,
+        // or an error overwriting the success.
+        if (session.status !== "pending") {
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(renderCodexResultPage(session.status === "done", "This sign-in was already completed — you can close this window."));
+          return;
+        }
+        session.status = "exchanging";
         try {
           if (errorParam) {
             throw new Error(url.searchParams.get("error_description") || errorParam);
@@ -358,6 +368,15 @@ export function startXaiProxy(appPort) {
 
       // Mode A: server-side exchange
       if (session) {
+        // A session is exchanged ONCE (same window as the codex proxy above):
+        // a second callback carrying the same state while the first awaits its
+        // token would run a duplicate exchange.
+        if (session.status !== "pending") {
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(renderCodexResultPage(session.status === "done", "This sign-in was already completed — you can close this window."));
+          return;
+        }
+        session.status = "exchanging";
         try {
           if (errorParam) {
             throw new Error(url.searchParams.get("error_description") || errorParam);

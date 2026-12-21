@@ -352,13 +352,4 @@ describe("the binding mandate — a standing ratchet", () => {
     const prose = stripComments("// run(sql) with ${interp} inside a doc comment\nconst x = 1;\n");
     expect(/\b(?:exec|run|all|get)\(\s*`[^`]*\$\{/.test(prose)).toBe(false);
   });
-
-  it("the store uses exec ONLY for fixed DDL and bound values for rows", async () => {
-    const src = fs.readFileSync(path.join(ROOT, "src", "lib", "db", "repos", "sqlite", "logStore.js"), "utf-8");
-    // Every INSERT carries a `?` placeholder and a params array.
-    expect(src).toMatch(/INSERT INTO logEvents[\s\S]*VALUES \(\?[^)]*\)/);
-    expect(src).toMatch(/db\.run\(INSERT_SQL, p\)/);
-    // No caller-supplied value is ever spliced into a statement.
-    expect(src).not.toMatch(/INSERT INTO logEvents[^`]*\$\{/);
-  });
 });

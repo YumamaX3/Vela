@@ -278,6 +278,25 @@ exports[`GOLDEN buildHeaders (default executor providers) > assemblyai → heade
 }
 `;
 
+exports[`GOLDEN buildHeaders (default executor providers) > atmorouter → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
 exports[`GOLDEN buildHeaders (default executor providers) > atria → headers (apiKey / oauth) 1`] = `
 {
   "apiKey": {
@@ -719,10 +738,10 @@ exports[`GOLDEN buildHeaders (default executor providers) > codebuddy-cn → hea
     "Accept": "text/event-stream",
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
-    "User-Agent": "CLI/2.165.0 CodeBuddy/2.165.0",
+    "User-Agent": "CLI/2.179.3 CodeBuddy/2.179.3",
     "X-IDE-Name": "CLI",
     "X-IDE-Type": "CLI",
-    "X-IDE-Version": "2.165.0",
+    "X-IDE-Version": "2.179.3",
     "X-Product": "SaaS",
     "x-codebuddy-request": "1",
     "x-requested-with": "XMLHttpRequest",
@@ -730,10 +749,10 @@ exports[`GOLDEN buildHeaders (default executor providers) > codebuddy-cn → hea
   "nonStream": {
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
-    "User-Agent": "CLI/2.165.0 CodeBuddy/2.165.0",
+    "User-Agent": "CLI/2.179.3 CodeBuddy/2.179.3",
     "X-IDE-Name": "CLI",
     "X-IDE-Type": "CLI",
-    "X-IDE-Version": "2.165.0",
+    "X-IDE-Version": "2.179.3",
     "X-Product": "SaaS",
     "x-codebuddy-request": "1",
     "x-requested-with": "XMLHttpRequest",
@@ -742,10 +761,10 @@ exports[`GOLDEN buildHeaders (default executor providers) > codebuddy-cn → hea
     "Accept": "text/event-stream",
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
-    "User-Agent": "CLI/2.165.0 CodeBuddy/2.165.0",
+    "User-Agent": "CLI/2.179.3 CodeBuddy/2.179.3",
     "X-IDE-Name": "CLI",
     "X-IDE-Type": "CLI",
-    "X-IDE-Version": "2.165.0",
+    "X-IDE-Version": "2.179.3",
     "X-Product": "SaaS",
     "x-codebuddy-request": "1",
     "x-requested-with": "XMLHttpRequest",
@@ -759,10 +778,10 @@ exports[`GOLDEN buildHeaders (default executor providers) > codebuddy-intl → h
     "Accept": "text/event-stream",
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
-    "User-Agent": "CLI/2.161.0 CodeBuddy/2.161.0",
+    "User-Agent": "CLI/2.179.3 CodeBuddy/2.179.3",
     "X-IDE-Name": "CLI",
     "X-IDE-Type": "CLI",
-    "X-IDE-Version": "2.161.0",
+    "X-IDE-Version": "2.179.3",
     "X-Product": "SaaS",
     "x-codebuddy-request": "1",
     "x-requested-with": "XMLHttpRequest",
@@ -770,10 +789,10 @@ exports[`GOLDEN buildHeaders (default executor providers) > codebuddy-intl → h
   "nonStream": {
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
-    "User-Agent": "CLI/2.161.0 CodeBuddy/2.161.0",
+    "User-Agent": "CLI/2.179.3 CodeBuddy/2.179.3",
     "X-IDE-Name": "CLI",
     "X-IDE-Type": "CLI",
-    "X-IDE-Version": "2.161.0",
+    "X-IDE-Version": "2.179.3",
     "X-Product": "SaaS",
     "x-codebuddy-request": "1",
     "x-requested-with": "XMLHttpRequest",
@@ -782,10 +801,10 @@ exports[`GOLDEN buildHeaders (default executor providers) > codebuddy-intl → h
     "Accept": "text/event-stream",
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
-    "User-Agent": "CLI/2.161.0 CodeBuddy/2.161.0",
+    "User-Agent": "CLI/2.179.3 CodeBuddy/2.179.3",
     "X-IDE-Name": "CLI",
     "X-IDE-Type": "CLI",
-    "X-IDE-Version": "2.161.0",
+    "X-IDE-Version": "2.179.3",
     "X-Product": "SaaS",
     "x-codebuddy-request": "1",
     "x-requested-with": "XMLHttpRequest",
@@ -850,7 +869,45 @@ exports[`GOLDEN buildHeaders (default executor providers) > cohere → headers (
 }
 `;
 
+exports[`GOLDEN buildHeaders (default executor providers) > commandcode-goat → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
 exports[`GOLDEN buildHeaders (default executor providers) > dahl → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
+exports[`GOLDEN buildHeaders (default executor providers) > daoxe → headers (apiKey / oauth) 1`] = `
 {
   "apiKey": {
     "Accept": "text/event-stream",
@@ -908,6 +965,25 @@ exports[`GOLDEN buildHeaders (default executor providers) > deepgram → headers
 `;
 
 exports[`GOLDEN buildHeaders (default executor providers) > deepinfra → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
+exports[`GOLDEN buildHeaders (default executor providers) > deeprelay → headers (apiKey / oauth) 1`] = `
 {
   "apiKey": {
     "Accept": "text/event-stream",
@@ -1013,6 +1089,18 @@ exports[`GOLDEN buildHeaders (default executor providers) > fireworks → header
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
   },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
+exports[`GOLDEN buildHeaders (default executor providers) > free-pi → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": "THROW: Cannot read properties of undefined (reading 'header')",
+  "nonStream": "THROW: Cannot read properties of undefined (reading 'header')",
   "oauth": {
     "Accept": "text/event-stream",
     "Authorization": "Bearer <TOK>",
@@ -1201,6 +1289,28 @@ exports[`GOLDEN buildHeaders (default executor providers) > glm-cn → headers (
 }
 `;
 
+exports[`GOLDEN buildHeaders (default executor providers) > google-ai-plan → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+    "User-Agent": "opencode/2.5.1",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+    "User-Agent": "opencode/2.5.1",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+    "User-Agent": "opencode/2.5.1",
+  },
+}
+`;
+
 exports[`GOLDEN buildHeaders (default executor providers) > grok-cli → headers (apiKey / oauth) 1`] = `
 {
   "apiKey": {
@@ -1248,7 +1358,64 @@ exports[`GOLDEN buildHeaders (default executor providers) > groq → headers (ap
 }
 `;
 
+exports[`GOLDEN buildHeaders (default executor providers) > hcnsec → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
+exports[`GOLDEN buildHeaders (default executor providers) > helbi → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
 exports[`GOLDEN buildHeaders (default executor providers) > heroku → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
+exports[`GOLDEN buildHeaders (default executor providers) > hive → headers (apiKey / oauth) 1`] = `
 {
   "apiKey": {
     "Accept": "text/event-stream",
@@ -1306,6 +1473,25 @@ exports[`GOLDEN buildHeaders (default executor providers) > jembatanai → heade
 `;
 
 exports[`GOLDEN buildHeaders (default executor providers) > jerouter → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
+exports[`GOLDEN buildHeaders (default executor providers) > kenari → headers (apiKey / oauth) 1`] = `
 {
   "apiKey": {
     "Accept": "text/event-stream",
@@ -1463,6 +1649,44 @@ exports[`GOLDEN buildHeaders (default executor providers) > llm7 → headers (ap
 `;
 
 exports[`GOLDEN buildHeaders (default executor providers) > madefaka → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
+exports[`GOLDEN buildHeaders (default executor providers) > megaseek → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
+exports[`GOLDEN buildHeaders (default executor providers) > meta → headers (apiKey / oauth) 1`] = `
 {
   "apiKey": {
     "Accept": "text/event-stream",
@@ -1891,6 +2115,25 @@ exports[`GOLDEN buildHeaders (default executor providers) > ollama → headers (
 }
 `;
 
+exports[`GOLDEN buildHeaders (default executor providers) > openadapter → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
 exports[`GOLDEN buildHeaders (default executor providers) > openai → headers (apiKey / oauth) 1`] = `
 {
   "apiKey": {
@@ -1911,6 +2154,25 @@ exports[`GOLDEN buildHeaders (default executor providers) > openai → headers (
 `;
 
 exports[`GOLDEN buildHeaders (default executor providers) > opencode-zen → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
+exports[`GOLDEN buildHeaders (default executor providers) > opendesign-go → headers (apiKey / oauth) 1`] = `
 {
   "apiKey": {
     "Accept": "text/event-stream",
@@ -2125,7 +2387,45 @@ exports[`GOLDEN buildHeaders (default executor providers) > qwen-v2 → headers 
 }
 `;
 
+exports[`GOLDEN buildHeaders (default executor providers) > qwencloud → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
 exports[`GOLDEN buildHeaders (default executor providers) > qzz → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
+exports[`GOLDEN buildHeaders (default executor providers) > runcrate → headers (apiKey / oauth) 1`] = `
 {
   "apiKey": {
     "Accept": "text/event-stream",
@@ -2182,6 +2482,25 @@ exports[`GOLDEN buildHeaders (default executor providers) > sensenova → header
 }
 `;
 
+exports[`GOLDEN buildHeaders (default executor providers) > sensenova-intl → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
 exports[`GOLDEN buildHeaders (default executor providers) > siliconflow → headers (apiKey / oauth) 1`] = `
 {
   "apiKey": {
@@ -2202,6 +2521,44 @@ exports[`GOLDEN buildHeaders (default executor providers) > siliconflow → head
 `;
 
 exports[`GOLDEN buildHeaders (default executor providers) > snowflake → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
+exports[`GOLDEN buildHeaders (default executor providers) > sumopod → headers (apiKey / oauth) 1`] = `
+{
+  "apiKey": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "nonStream": {
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+  "oauth": {
+    "Accept": "text/event-stream",
+    "Authorization": "Bearer <TOK>",
+    "Content-Type": "application/json",
+  },
+}
+`;
+
+exports[`GOLDEN buildHeaders (default executor providers) > synthetic → headers (apiKey / oauth) 1`] = `
 {
   "apiKey": {
     "Accept": "text/event-stream",
@@ -2454,10 +2811,10 @@ exports[`GOLDEN buildHeaders (default executor providers) > workbuddy-cn → hea
     "Accept": "text/event-stream",
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
-    "User-Agent": "WorkBuddy/5.9.2 WorkBuddy/5.9.2 CLI/2.165.0",
+    "User-Agent": "WorkBuddy/5.9.3 WorkBuddy/5.9.3 CLI/2.165.0",
     "X-IDE-Name": "WorkBuddy",
     "X-IDE-Type": "WorkBuddy",
-    "X-IDE-Version": "5.9.2",
+    "X-IDE-Version": "5.9.3",
     "X-Private-Data": "true",
     "X-Product": "SaaS",
     "x-codebuddy-request": "1",
@@ -2466,10 +2823,10 @@ exports[`GOLDEN buildHeaders (default executor providers) > workbuddy-cn → hea
   "nonStream": {
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
-    "User-Agent": "WorkBuddy/5.9.2 WorkBuddy/5.9.2 CLI/2.165.0",
+    "User-Agent": "WorkBuddy/5.9.3 WorkBuddy/5.9.3 CLI/2.165.0",
     "X-IDE-Name": "WorkBuddy",
     "X-IDE-Type": "WorkBuddy",
-    "X-IDE-Version": "5.9.2",
+    "X-IDE-Version": "5.9.3",
     "X-Private-Data": "true",
     "X-Product": "SaaS",
     "x-codebuddy-request": "1",
@@ -2479,10 +2836,10 @@ exports[`GOLDEN buildHeaders (default executor providers) > workbuddy-cn → hea
     "Accept": "text/event-stream",
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
-    "User-Agent": "WorkBuddy/5.9.2 WorkBuddy/5.9.2 CLI/2.165.0",
+    "User-Agent": "WorkBuddy/5.9.3 WorkBuddy/5.9.3 CLI/2.165.0",
     "X-IDE-Name": "WorkBuddy",
     "X-IDE-Type": "WorkBuddy",
-    "X-IDE-Version": "5.9.2",
+    "X-IDE-Version": "5.9.3",
     "X-Private-Data": "true",
     "X-Product": "SaaS",
     "x-codebuddy-request": "1",
@@ -2497,10 +2854,10 @@ exports[`GOLDEN buildHeaders (default executor providers) > workbuddy-intl → h
     "Accept": "text/event-stream",
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
-    "User-Agent": "WorkBuddy/5.8.4 WorkBuddy AI/5.8.4 CLI/2.161.0",
+    "User-Agent": "WorkBuddy/5.9.4 WorkBuddy AI/5.9.4 CLI/2.165.0",
     "X-IDE-Name": "WorkBuddy",
     "X-IDE-Type": "WorkBuddy",
-    "X-IDE-Version": "5.8.4",
+    "X-IDE-Version": "5.9.4",
     "X-Private-Data": "true",
     "X-Product": "SaaS",
     "x-codebuddy-request": "1",
@@ -2509,10 +2866,10 @@ exports[`GOLDEN buildHeaders (default executor providers) > workbuddy-intl → h
   "nonStream": {
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
-    "User-Agent": "WorkBuddy/5.8.4 WorkBuddy AI/5.8.4 CLI/2.161.0",
+    "User-Agent": "WorkBuddy/5.9.4 WorkBuddy AI/5.9.4 CLI/2.165.0",
     "X-IDE-Name": "WorkBuddy",
     "X-IDE-Type": "WorkBuddy",
-    "X-IDE-Version": "5.8.4",
+    "X-IDE-Version": "5.9.4",
     "X-Private-Data": "true",
     "X-Product": "SaaS",
     "x-codebuddy-request": "1",
@@ -2522,10 +2879,10 @@ exports[`GOLDEN buildHeaders (default executor providers) > workbuddy-intl → h
     "Accept": "text/event-stream",
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
-    "User-Agent": "WorkBuddy/5.8.4 WorkBuddy AI/5.8.4 CLI/2.161.0",
+    "User-Agent": "WorkBuddy/5.9.4 WorkBuddy AI/5.9.4 CLI/2.165.0",
     "X-IDE-Name": "WorkBuddy",
     "X-IDE-Type": "WorkBuddy",
-    "X-IDE-Version": "5.8.4",
+    "X-IDE-Version": "5.9.4",
     "X-Private-Data": "true",
     "X-Product": "SaaS",
     "x-codebuddy-request": "1",
@@ -2771,6 +3128,13 @@ exports[`GOLDEN buildUrl (default executor providers) > assemblyai → url (stre
 }
 `;
 
+exports[`GOLDEN buildUrl (default executor providers) > atmorouter → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://atmorouter.dev/v1/chat/completions",
+  "stream": "https://atmorouter.dev/v1/chat/completions",
+}
+`;
+
 exports[`GOLDEN buildUrl (default executor providers) > atria → url (stream + non-stream) 1`] = `
 {
   "nonStream": "https://api.atria-asi.ai/v1/chat/completions",
@@ -2939,10 +3303,24 @@ exports[`GOLDEN buildUrl (default executor providers) > cohere → url (stream +
 }
 `;
 
+exports[`GOLDEN buildUrl (default executor providers) > commandcode-goat → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://api.commandcode.ai/provider/v1/chat/completions",
+  "stream": "https://api.commandcode.ai/provider/v1/chat/completions",
+}
+`;
+
 exports[`GOLDEN buildUrl (default executor providers) > dahl → url (stream + non-stream) 1`] = `
 {
   "nonStream": "https://inference.dahl.global/v1/chat/completions",
   "stream": "https://inference.dahl.global/v1/chat/completions",
+}
+`;
+
+exports[`GOLDEN buildUrl (default executor providers) > daoxe → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://api.daoxe.com/v1/chat/completions",
+  "stream": "https://api.daoxe.com/v1/chat/completions",
 }
 `;
 
@@ -2964,6 +3342,13 @@ exports[`GOLDEN buildUrl (default executor providers) > deepinfra → url (strea
 {
   "nonStream": "https://api.deepinfra.com/v1/openai/chat/completions",
   "stream": "https://api.deepinfra.com/v1/openai/chat/completions",
+}
+`;
+
+exports[`GOLDEN buildUrl (default executor providers) > deeprelay → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://api.deeprelay.ai/v1/chat/completions",
+  "stream": "https://api.deeprelay.ai/v1/chat/completions",
 }
 `;
 
@@ -2999,6 +3384,13 @@ exports[`GOLDEN buildUrl (default executor providers) > fireworks → url (strea
 {
   "nonStream": "https://api.fireworks.ai/inference/v1/chat/completions",
   "stream": "https://api.fireworks.ai/inference/v1/chat/completions",
+}
+`;
+
+exports[`GOLDEN buildUrl (default executor providers) > free-pi → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://api.freepi.ai/v1/chat/completions",
+  "stream": "https://api.freepi.ai/v1/chat/completions",
 }
 `;
 
@@ -3065,6 +3457,13 @@ exports[`GOLDEN buildUrl (default executor providers) > glm-cn → url (stream +
 }
 `;
 
+exports[`GOLDEN buildUrl (default executor providers) > google-ai-plan → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://generativelanguage.googleapis.com/v1beta/test-model:generateContent",
+  "stream": "https://generativelanguage.googleapis.com/v1beta/test-model:streamGenerateContent?alt=sse",
+}
+`;
+
 exports[`GOLDEN buildUrl (default executor providers) > grok-cli → url (stream + non-stream) 1`] = `
 {
   "nonStream": "https://cli-chat-proxy.grok.com/v1/responses",
@@ -3079,10 +3478,31 @@ exports[`GOLDEN buildUrl (default executor providers) > groq → url (stream + n
 }
 `;
 
+exports[`GOLDEN buildUrl (default executor providers) > hcnsec → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://api.hcnsec.cn/v1/chat/completions",
+  "stream": "https://api.hcnsec.cn/v1/chat/completions",
+}
+`;
+
+exports[`GOLDEN buildUrl (default executor providers) > helbi → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://api.helbi.id/v1/chat/completions",
+  "stream": "https://api.helbi.id/v1/chat/completions",
+}
+`;
+
 exports[`GOLDEN buildUrl (default executor providers) > heroku → url (stream + non-stream) 1`] = `
 {
   "nonStream": "https://us.inference.heroku.com/v1/chat/completions",
   "stream": "https://us.inference.heroku.com/v1/chat/completions",
+}
+`;
+
+exports[`GOLDEN buildUrl (default executor providers) > hive → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://api.thehive.ai/api/v3/chat/completions",
+  "stream": "https://api.thehive.ai/api/v3/chat/completions",
 }
 `;
 
@@ -3104,6 +3524,13 @@ exports[`GOLDEN buildUrl (default executor providers) > jerouter → url (stream
 {
   "nonStream": "https://je.jerouter.web.id/v1/chat/completions",
   "stream": "https://je.jerouter.web.id/v1/chat/completions",
+}
+`;
+
+exports[`GOLDEN buildUrl (default executor providers) > kenari → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://kenari.id/v1/chat/completions",
+  "stream": "https://kenari.id/v1/chat/completions",
 }
 `;
 
@@ -3153,6 +3580,20 @@ exports[`GOLDEN buildUrl (default executor providers) > madefaka → url (stream
 {
   "nonStream": "https://madefaka.my.id/v1/chat/completions",
   "stream": "https://madefaka.my.id/v1/chat/completions",
+}
+`;
+
+exports[`GOLDEN buildUrl (default executor providers) > megaseek → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://api.megaseek.dev/v1/chat/completions",
+  "stream": "https://api.megaseek.dev/v1/chat/completions",
+}
+`;
+
+exports[`GOLDEN buildUrl (default executor providers) > meta → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://api.meta.ai/v1/chat/completions",
+  "stream": "https://api.meta.ai/v1/chat/completions",
 }
 `;
 
@@ -3296,6 +3737,13 @@ exports[`GOLDEN buildUrl (default executor providers) > ollama → url (stream +
 }
 `;
 
+exports[`GOLDEN buildUrl (default executor providers) > openadapter → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://api.openadapter.in/v1/chat/completions",
+  "stream": "https://api.openadapter.in/v1/chat/completions",
+}
+`;
+
 exports[`GOLDEN buildUrl (default executor providers) > openai → url (stream + non-stream) 1`] = `
 {
   "nonStream": "https://api.openai.com/v1/chat/completions",
@@ -3307,6 +3755,13 @@ exports[`GOLDEN buildUrl (default executor providers) > opencode-zen → url (st
 {
   "nonStream": "https://opencode.ai/zen/v1/chat/completions",
   "stream": "https://opencode.ai/zen/v1/chat/completions",
+}
+`;
+
+exports[`GOLDEN buildUrl (default executor providers) > opendesign-go → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://amr-link.open-design.ai/v1/chat/completions",
+  "stream": "https://amr-link.open-design.ai/v1/chat/completions",
 }
 `;
 
@@ -3380,10 +3835,24 @@ exports[`GOLDEN buildUrl (default executor providers) > qwen-v2 → url (stream 
 }
 `;
 
+exports[`GOLDEN buildUrl (default executor providers) > qwencloud → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/chat/completions",
+  "stream": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/chat/completions",
+}
+`;
+
 exports[`GOLDEN buildUrl (default executor providers) > qzz → url (stream + non-stream) 1`] = `
 {
   "nonStream": "https://id.solution.qzz.io/v1/chat/completions",
   "stream": "https://id.solution.qzz.io/v1/chat/completions",
+}
+`;
+
+exports[`GOLDEN buildUrl (default executor providers) > runcrate → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://api.runcrate.ai/v1/chat/completions",
+  "stream": "https://api.runcrate.ai/v1/chat/completions",
 }
 `;
 
@@ -3401,6 +3870,13 @@ exports[`GOLDEN buildUrl (default executor providers) > sensenova → url (strea
 }
 `;
 
+exports[`GOLDEN buildUrl (default executor providers) > sensenova-intl → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://token.sensenova.ai/v1/chat/completions",
+  "stream": "https://token.sensenova.ai/v1/chat/completions",
+}
+`;
+
 exports[`GOLDEN buildUrl (default executor providers) > siliconflow → url (stream + non-stream) 1`] = `
 {
   "nonStream": "https://api.siliconflow.com/v1/chat/completions",
@@ -3412,6 +3888,20 @@ exports[`GOLDEN buildUrl (default executor providers) > snowflake → url (strea
 {
   "nonStream": "https://HOST.SNOWFLAKE.COM/v1/models/SPECIFIC_MODEL_NAME/chat_completions",
   "stream": "https://HOST.SNOWFLAKE.COM/v1/models/SPECIFIC_MODEL_NAME/chat_completions",
+}
+`;
+
+exports[`GOLDEN buildUrl (default executor providers) > sumopod → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://ai.sumopod.com/v1/chat/completions",
+  "stream": "https://ai.sumopod.com/v1/chat/completions",
+}
+`;
+
+exports[`GOLDEN buildUrl (default executor providers) > synthetic → url (stream + non-stream) 1`] = `
+{
+  "nonStream": "https://api.synthetic.new/openai/v1/chat/completions",
+  "stream": "https://api.synthetic.new/openai/v1/chat/completions",
 }
 `;
 

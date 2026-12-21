@@ -34,9 +34,14 @@ const root = join(here, "..");
 const require = createRequire(join(root, "package.json"));
 
 let Linter, globalsPkg;
+// `globals` is a dependency of `eslint-config-next` only — npm does not hoist it to
+// the top level (measured 2026-12-20 at v1.2.86: nested, resolvable from nowhere
+// under the root). Resolve it from eslint-config-next's own context.
 try {
   ({ Linter } = require("eslint"));
-  globalsPkg = require("globals");
+  globalsPkg = require(
+    require.resolve("globals", { paths: [dirname(require.resolve("eslint-config-next"))] }),
+  );
 } catch (err) {
   console.error(`❌ Dependency not installed (${err.message}). Run: npm ci`);
   process.exit(1);

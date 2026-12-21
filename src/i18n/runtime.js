@@ -17,16 +17,27 @@ function getLocaleFromCookie() {
   return normalizeLocale(value);
 }
 
-// Load translation map
+// Load translation map. A locale file is fetched ONCE per locale and kept: a
+// route change used to refetch it every time (34 files, the largest ~150 KB)
+// only to rebuild the identical map. Only a failed load is not cached, so the
+// next navigation can retry it.
+const localeJsonCache = new Map();
 async function loadTranslations(locale) {
   if (locale === "en") {
     translationMap = {};
     return;
   }
   
+  if (localeJsonCache.has(locale)) {
+    translationMap = localeJsonCache.get(locale);
+    return;
+  }
+  
   try {
     const response = await fetch(`/i18n/literals/${locale}.json`);
-    translationMap = await response.json();
+    const map = await response.json();
+    translationMap = map;
+    localeJsonCache.set(locale, map);
   } catch (err) {
     logger.error("I18N", "Failed to load translations:", err);
     translationMap = {};
@@ -121,18 +132,15 @@ function processElement(element) {
   nodesToProcess.forEach(processTextNode);
 }
 
-// Initialize runtime i18n
-export async function initRuntimeI18n() {
-  if (typeof window === "undefined") return;
-  
-  currentLocale = getLocaleFromCookie();
-  await loadTranslations(currentLocale);
-  
-  // Process existing DOM
-  processElement(document.body);
-  
-  // Watch for new nodes
-  const observer = new MutationObserver((mutations) => {
+// The subtree observer is armed on the first walk that has a tongue to apply —
+// in init or in reload — and never in English: translate() returns every text
+// unchanged there, so a walk or an added-node callback would be spent for
+// nothing on every route change. A switch FROM English walks through
+// reloadTranslations(), which arms it.
+let observer = null;
+function ensureObserver() {
+  if (observer || typeof MutationObserver === "undefined") return;
+  observer = new MutationObserver((mutations) => {
     mutations.forEach((mutation) => {
       mutation.addedNodes.forEach((node) => {
         if (node.nodeType === Node.ELEMENT_NODE) {
@@ -143,14 +151,29 @@ export async function initRuntimeI18n() {
       });
     });
   });
-  
   observer.observe(document.body, {
     childList: true,
     subtree: true,
   });
 }
 
-// Reload translations when locale changes
+// Initialize runtime i18n
+export async function initRuntimeI18n() {
+  if (typeof window === "undefined") return;
+  
+  currentLocale = getLocaleFromCookie();
+  await loadTranslations(currentLocale);
+  if (currentLocale === "en") return;
+  
+  // Process existing DOM, then watch for new nodes
+  processElement(document.body);
+  ensureObserver();
+}
+
+// Reload translations when locale changes (the LanguageSwitcher's door).
+// ALWAYS walks the DOM, English included: switching BACK to English is undone
+// by exactly this walk, which writes each node's stored original text back.
+// Skipping it there would strand the page in its previous tongue.
 export async function reloadTranslations() {
   currentLocale = getLocaleFromCookie();
   await loadTranslations(currentLocale);
@@ -160,4 +183,6 @@ export async function reloadTranslations() {
   
   // Re-process entire DOM (will use stored original text)
   processElement(document.body);
+  if (currentLocale === "en") return;
+  ensureObserver();
 }

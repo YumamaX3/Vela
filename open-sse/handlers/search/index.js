@@ -59,6 +59,26 @@ function successResult(data) {
 }
 
 /**
+ * Origins the OPERATOR configured — the registry default and any
+ * `providerSpecificData.baseUrl` the operator stored. These may legitimately be
+ * internal (a self-hosted SearXNG on a LAN address). A client-chosen
+ * `provider_options.baseUrl` never enters this list.
+ */
+function operatorOrigins(providerConfig, providerSpecificData) {
+  const origins = [];
+  for (const raw of [providerConfig?.baseUrl, providerSpecificData?.baseUrl]) {
+    if (typeof raw !== "string" || !raw.trim()) continue;
+    try {
+      const origin = new URL(raw.trim()).origin;
+      if (!origins.includes(origin)) origins.push(origin);
+    } catch {
+      // A malformed optional URL is not an origin to trust.
+    }
+  }
+  return origins;
+}
+
+/**
  * Run a single dedicated search provider attempt.
  * @returns {Promise<{success:boolean, status?:number, error?:string, data?:object}>}
  */
@@ -101,7 +121,11 @@ async function tryDedicatedProvider({ provider, providerConfig, body, credential
   log?.info?.("SEARCH", `${provider.id} | "${params.query.slice(0, 80)}" | type=${params.searchType}`);
 
   try {
-    const resp = await fetchPublic(url, { ...init, headers: sanitizeHeaders(init.headers), signal: controller.signal });
+    const resp = await fetchPublic(
+      url,
+      { ...init, headers: sanitizeHeaders(init.headers), signal: controller.signal },
+      { trustedOrigins: operatorOrigins(providerConfig, credentials?.providerSpecificData) },
+    );
     clearTimeout(timer);
     if (!resp.ok) {
       const errText = await resp.text().catch(() => "");

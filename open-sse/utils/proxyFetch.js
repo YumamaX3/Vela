@@ -159,6 +159,17 @@ async function tryGotScrapingFetch(url, options) {
 // expired rows first so a hot cache prefers recency over insertion order.
 const DNS_CACHE_MAX = 200;
 const DNS_CACHE = new Map();
+
+// Test door, the same idiom as resetDirectDispatchersForTests: the cache and
+// its writer are module-private, and a guard that cannot reach them can only
+// assert a retyped copy of the logic. Exposed so a test drives the REAL Map.
+export function dnsCacheForTests() {
+  return DNS_CACHE;
+}
+export function resolveRealIpForTests(hostname) {
+  return resolveRealIP(hostname);
+}
+export const DNS_CACHE_MAX_FOR_TESTS = DNS_CACHE_MAX;
 const MITM_BYPASS_HOSTS = [
   "cloudcode-pa.googleapis.com",
   "daily-cloudcode-pa.googleapis.com",

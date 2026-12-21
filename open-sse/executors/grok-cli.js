@@ -340,9 +340,8 @@ function resolveEffortFromModel(modelId) {
 export class GrokCliExecutor extends BaseExecutor {
   constructor() {
     super("grok-cli", PROVIDERS["grok-cli"]);
-    this._currentSessionId = null;
-    this._currentReqId = null;
-    this._currentTurnIdx = 1;
+    // The agent id is a per-PROCESS identity and the one value kept here; every
+    // per-request value rides as a call-local (see transformRequest / execute).
     this._agentId = null;
   }
 
@@ -359,8 +358,14 @@ export class GrokCliExecutor extends BaseExecutor {
     return shouldRefreshCredentials("grok-cli", credentials);
   }
 
-  buildHeaders(credentials, stream = true) {
+  buildHeaders(credentials, stream = true, _url = null, _model = null, body = null, requestOptions = null) {
     const headers = super.buildHeaders(credentials, stream);
+    // This request's identity — resolved in transformRequest and carried on the
+    // transformed body as a non-enumerable envelope, never on the shared
+    // singleton (a concurrent request would overwrite it). The agent id may
+    // instead be minted in execute() BEFORE the base loop, so it rides the
+    // base's call-local.
+    const req = body?.__grokRequest ?? {};
 
     // Static fingerprint from registry
     const staticHeaders = this.config.headers || {};
@@ -373,18 +378,19 @@ export class GrokCliExecutor extends BaseExecutor {
     headers["x-grok-client-version"] =
       this.config.clientVersion || headers["x-grok-client-version"] || GROK_CLI_VERSION;
 
-    const sessionId = this._currentSessionId || credentials?.connectionId || crypto.randomUUID();
-    const reqId = this._currentReqId || crypto.randomUUID();
+    const sessionId = req.sessionId || credentials?.connectionId || crypto.randomUUID();
+    const reqId = req.reqId || crypto.randomUUID();
     headers["x-grok-session-id"] = sessionId;
     // CLI uses the same id for conv + session on chat turns
     headers["x-grok-conv-id"] = sessionId;
     headers["x-grok-req-id"] = reqId;
-    headers["x-grok-turn-idx"] = String(this._currentTurnIdx || 1);
+    headers["x-grok-turn-idx"] = String(req.turnIdx || 1);
 
-    if (this._agentId) headers["x-grok-agent-id"] = this._agentId;
+    const agentId = req.agentId ?? requestOptions?.agentId ?? null;
+    if (agentId) headers["x-grok-agent-id"] = agentId;
 
     // Surface model override (CLI always sets this)
-    if (this._currentModel) headers["x-grok-model-override"] = this._currentModel;
+    if (req.model) headers["x-grok-model-override"] = req.model;
 
     // Identity: mapTokens stores email top-level AND in providerSpecificData;
     // fall back either way so OAuth connections always fingerprint like the CLI.
@@ -417,11 +423,13 @@ export class GrokCliExecutor extends BaseExecutor {
   }
 
   transformRequest(model, body, stream, credentials) {
-    // Session / request ids for headers — stable per client conversation when possible
+    // Session / request ids for headers — stable per client conversation when
+    // possible. Kept in a call-scoped envelope on the body (read back by
+    // buildHeaders, which the base calls right after this), never on `this`.
     const requestKey = body;
-    this._currentSessionId = resolveGrokCliSessionId(credentials, body);
-    this._currentReqId = crypto.randomUUID();
-    this._agentId =
+    const sessionId = resolveGrokCliSessionId(credentials, body);
+    const reqId = crypto.randomUUID();
+    const agentId =
       credentials?.providerSpecificData?.deviceId ||
       credentials?.providerSpecificData?.agentId ||
       null;
@@ -453,7 +461,7 @@ export class GrokCliExecutor extends BaseExecutor {
     normalizeGrokCliTools(body);
 
     // Turn index after input is finalized (user-message count, monotonic per session)
-    this._currentTurnIdx = resolveGrokCliTurnIdx(this._currentSessionId, body.input, requestKey);
+    const turnIdx = resolveGrokCliTurnIdx(sessionId, body.input, requestKey);
 
     body.stream = true;
     body.store = false;
@@ -470,7 +478,15 @@ export class GrokCliExecutor extends BaseExecutor {
       resolvedModel = getModelUpstreamId("grok-cli", resolvedModel) || resolvedModel;
     }
     body.model = resolvedModel;
-    this._currentModel = resolvedModel;
+
+    // Non-enumerable: never serialised upstream, never seen by a caller that
+    // walks the body — only buildHeaders reads it, for this one request.
+    Object.defineProperty(body, "__grokRequest", {
+      value: { sessionId, reqId, agentId, turnIdx, model: resolvedModel },
+      enumerable: false,
+      writable: true,
+      configurable: true,
+    });
 
     // Reasoning effort priority: explicit > reasoning_effort > model suffix > default high.
     // grok-build and Composer reject reasoningEffort but still accept summary/encrypted continuity.
@@ -526,7 +542,9 @@ export class GrokCliExecutor extends BaseExecutor {
   }
 
   async execute(args) {
-    // Lazy-resolve stable agent id once per process if connection has none
+    // The agent id is a PER-PROCESS identity (one machine, stable across
+    // requests) — the one value that legitimately lives on the singleton. It is
+    // resolved once when the connection has no device id of its own.
     if (!this._agentId && !args.credentials?.providerSpecificData?.deviceId) {
       try {
         const mid = await getConsistentMachineId("grok-cli-agent");
@@ -541,11 +559,12 @@ export class GrokCliExecutor extends BaseExecutor {
       } catch {
         this._agentId = crypto.randomUUID();
       }
-    } else if (args.credentials?.providerSpecificData?.deviceId) {
-      this._agentId = args.credentials.providerSpecificData.deviceId;
     }
-
-    return super.execute(args);
+    // THIS request's agent id — a connection with its own device id must never
+    // inherit another's, so it is chosen per request and handed down as a
+    // call-local rather than written back onto the shared field.
+    const agentId = args.credentials?.providerSpecificData?.deviceId || this._agentId || null;
+    return super.execute({ ...args, requestOptions: { agentId } });
   }
 }
 

@@ -3,7 +3,6 @@ import { ensureToolCallIds, fixMissingToolResponses } from "./concerns/toolCall.
 import { prepareClaudeRequest } from "./formats/claude.js";
 import { cloakClaudeTools, decloakStreamChunk } from "../../utils/claudeCloaking.js";
 import { filterToOpenAIFormat } from "./formats/openai.js";
-import { normalizeThinkingConfig } from "../../services/provider.js";
 import { applyThinking, captureThinking } from "./concerns/thinkingUnified.js";
 import { captureSessionId } from "../../utils/sessionManager.js";
 import { ensureStreamToolCallIds } from "../../utils/streamHelpers.js";
@@ -56,9 +55,6 @@ export function translateRequest(sourceFormat, targetFormat, model, body, stream
 
   // Strip explicit content types (opt-in via strip[] in PROVIDER_MODELS entry)
   stripContentTypes(result, stripList);
-
-  // Normalize thinking config: remove if lastMessage is not user
-  normalizeThinkingConfig(result);
 
   // Always ensure tool_calls have id (some providers require it)
   ensureToolCallIds(result);

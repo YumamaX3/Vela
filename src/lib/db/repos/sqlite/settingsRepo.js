@@ -12,11 +12,27 @@ async function readRaw() {
   return row ? parseJson(row.data, {}) : {};
 }
 
+// Concurrent callers share ONE harbour read. Every getSettings() parks on the
+// adapter await; without this each resumes to run its own identical
+// `SELECT data FROM settings` + JSON.parse (the parse dominates on a large
+// row: ~279 of ~311 µs measured). The slot is cleared the moment the read
+// settles, so there is NO TTL and no staleness window — the next tick's read
+// is fresh, including right after a backup restore rewrites the row.
+let inflight = null;
 export async function getSettings() {
-  const raw = await readRaw();
-  const merged = mergeWithDefaults(raw);
-  globalThis._velaSettingsMirror = merged;
-  return merged;
+  if (inflight) return inflight;
+  inflight = (async () => {
+    try {
+      const merged = mergeWithDefaults(await readRaw());
+      globalThis._velaSettingsMirror = merged;
+      return merged;
+    } finally {
+      // Clear BEFORE resuming any sharer, success or failure: a failed read must
+      // not poison the next caller, and a settled read must not be served again.
+      inflight = null;
+    }
+  })();
+  return inflight;
 }
 
 /** The in-process settings mirror — the LAST settings this process loaded or

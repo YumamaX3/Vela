@@ -1,3 +1,34 @@
+# v1.3.0 — The Full Refit ⛵🌊💜
+
+> *"A harbor is not kept by the ships it remembers, but by every rope re-tested before the storm."
+
+**The change.** The full upgrade tide over the union of Vela's upstreams: fifteen scout reports, every row verified against the code before a line moved, mended by mutation proof rather than inspection. The Star's own redesign stayed fenced behind a read-only wall throughout (65 modified + 34 untracked files, fingerprinted before and untouched after). 52 tracked files changed, 19 test suites added, 1 config module born, 2 wording suites retired.
+
+**🔧 Fixes**
+- **Codex bootstrap budget** — keepalive `comment` frames no longer spend the 16-event handshake budget, so a long queue cannot release the stream before its overload arrives.
+- **Codex identity** `0.177.1` (one constant, three header sites) + the GPT 6.3 Astra rows the identity unlocks: the backend refuses models to an older client (`model_not_found`).
+- **Ollama transform** — one `TextDecoder({stream:true})` and one encoder per stream instead of per chunk: multi-byte UTF-8 is no longer mangled at chunk boundaries.
+- **The pending-request release** moved into the idempotent `finalizeStream` latch, reached from every terminal frame (Claude `message_stop`/`message_delta`, OpenAI finish in translate AND passthrough, `[DONE]`, Responses terminal) — a client that hangs up no longer leaves the entry pending until the 60 s timer.
+- **`getSettings()`** serves one in-flight harbour read to concurrent callers (both twins). The report's TTL shape was REFUSED by measurement: 8.3 µs on a real row against a seconds-long request, and a TTL would serve a pre-restore login gate. The real spend was the burst.
+- **Runtime i18n** — an English session takes no tree walk, arms no observer and fetches no locale file; a locale file loads once per locale, not once per navigation. Upstream's skip in `reloadTranslations` was REFUSED: it strands the page when switching back to English.
+- **The chat body is parsed once** on the semantic-cache path (the gate reuses the body handed over on `clientRawRequest`).
+- **OAuth client secrets moved to the environment** (`VELA_OAUTH_<P>_CLIENT_ID/_SECRET`; `open-sse/config/oauthClients.js`). A provider whose pair is missing keeps its transport and models and loses only its sign-in — never a fallback. An oauth block always publishes (its urls and refresh lead time belong to the provider); its client comes from the env.
+- **Dependencies** — the eight tier-1 pins re-derived to what the lock already held; `mysql2` ^3.27.0 (still optional) behind the re-measured 8-dep closure guard; `express` and `http-proxy-middleware` dropped (no importer) with 45 transitives. Tier 3 held as the plan says.
+- **Dispatcher caches (P3) REFUSED** by reading the code: the direct map has one caller keyed on operator-set timeouts (2–4 entries), and the pooling key is already canonical (its sole builder iterates a frozen table).
+
+**🧪 Proof**
+- The full battery on the union: 586 files, **6950 cases, 6845 passed**, 11 failed — every one accounted for against the pristine baseline (untracked rig scratch, two already red at HEAD, the Star's draft suite, three reading the draft's own shell text). Zero attributable to this tide.
+- Every mend mutation-proven (wounded guard, cap removed, decode per chunk, old rule restored, and the rest) and every family re-run green.
+- `npm run build` green twice on the moved pins; the closure guards 11/11.
+- Browser walk on a scratch harbor: every changed surface renders, and the tongue switch en→id→en proven on translated strings.
+
+**⚠️ Owed to the Star**
+- `.env.example` and the chart row for the six `VELA_OAUTH_*` variables: the environment-file ward refused the write (by covenant), and only the Star lifts it.
+- The draft's own reds stay hers: `requestLedger`'s db-contract green comes from the draft, `globals-css-tokens` reads the draft's shell text, and `settings-response-redaction` is her untracked suite.
+
+(The version pins move with the tide: package.json, package-lock.json, and the example compose image pin to 1.3.0.)
+
+
 # v1.2.86 — The Closure Re-measured 🌊🔧💜
 
 > *"A harbor list that names a ship no longer in port sends the dockhand to an empty berth."*

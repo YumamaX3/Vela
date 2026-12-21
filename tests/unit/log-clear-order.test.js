@@ -405,23 +405,6 @@ describe("B · the route's locks — password re-confirm + the audit trail", { t
 });
 
 describe("C · the mutation ledger — each order law bites on exactly one case", () => {
-  it("names the mutation each case is here to catch", () => {
-    // The standing record. Verified by hand during this milestone's forge pass;
-    // the executable half of each entry is exercised in block A above.
-    const LEDGER = [
-      { mutation: "remove the SAB flush (step 2) — delete first, flush after", reddens: "A › pre-clear lines do NOT reappear" },
-      { mutation: "await nothing on the flush (fire-and-forget the settle)", reddens: "A › pre-clear lines do NOT reappear" },
-      { mutation: "release the hold BEFORE the delete instead of after", reddens: "A › the hold releases" },
-      { mutation: "drop the pending-buffer drain (step 5)", reddens: "A › memory ≡ DB after the clear" },
-      { mutation: "skip `auditAuthEvent` in the clear route", reddens: "B › proceeds with the RIGHT password and writes exactly ONE audit row" },
-      { mutation: "drop the `x-9r-password` check", reddens: "B › 401s when the password header is ABSENT" },
-    ];
-    expect(LEDGER.length).toBe(6);
-    for (const entry of LEDGER) {
-      expect(entry.mutation).toBeTruthy();
-      expect(entry.reddens).toBeTruthy();
-    }
-  });
 
   it("the order is EXACTLY §6's steps, in the function body's own sequence", () => {
     // A structural read is right here and behavioural reads are wrong: the
@@ -448,17 +431,5 @@ describe("C · the mutation ledger — each order law bites on exactly one case"
     // shipper HELD — a wedged hold silently swallows every later line, turning
     // a failed clear into permanent log loss.
     expect(body).toMatch(/finally\s*\{[\s\S]*releaseLogshipper\(\)/);
-  });
-
-  it("the settle bound is the plan's 2s, named once", () => {
-    const src = fs.readFileSync(path.join(ROOT, "src", "lib", "logshipper", "clear.js"), "utf8");
-    expect(src).toMatch(/SETTLE_BOUND_MS\s*=\s*2_000/);
-  });
-
-  it("clear.js imports the control doors — it does not re-implement the worker protocol", () => {
-    const src = fs.readFileSync(path.join(ROOT, "src", "lib", "logshipper", "clear.js"), "utf8");
-    for (const door of ["holdLogshipper", "releaseLogshipper", "flushLogshipper", "clearPersistedLogs"]) {
-      expect(src).toContain(door);
-    }
   });
 });

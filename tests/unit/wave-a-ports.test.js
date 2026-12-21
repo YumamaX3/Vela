@@ -286,6 +286,40 @@ describe("A7 Codex handshake hold and tool-schema strip", () => {
     expect(peek.startupOverload).toBe(true);
   });
 
+  // A keepalive is a bare comment frame (": ping"). It used to be charged to the
+  // same sixteen-frame budget as a handshake, so a long queue that heartbeats
+  // before its overload released the stream untouched at sixteen — committing
+  // the empty 200 the handshake hold exists to prevent.
+  it("many keepalives before an overload do NOT spend the handshake budget — the overload is still caught", async () => {
+    const { CodexExecutor } = await import("../../open-sse/executors/codex.js");
+    const executor = new CodexExecutor();
+    const frames = [
+      "event: response.created",
+      'data: {"type":"response.created","response":{"id":"resp_1"}}',
+      "",
+      ...Array.from({ length: 60 }, () => [": ping", ""]).flat(),
+      "event: error",
+      'data: {"type":"error","error":{"type":"server_is_overloaded","message":"try again"}}',
+      "",
+    ];
+    const response = new Response(textStream(frames.join("\n")), { status: 200, headers: { "Content-Type": "text/event-stream" } });
+    const peek = await executor._peekSseTransientError(response);
+    expect(peek.matched).toBe("server_is_overloaded");
+    expect(peek.startupOverload).toBe(true);
+  });
+
+  it("the handshake budget still bounds a stream of nothing but handshakes — past sixteen it releases", async () => {
+    const { CodexExecutor } = await import("../../open-sse/executors/codex.js");
+    const executor = new CodexExecutor();
+    const handshake = ["event: response.metadata", 'data: {"type":"response.metadata","response":{"id":"resp_1"}}', ""];
+    const frames = [...Array.from({ length: 40 }, () => handshake).flat()];
+    const response = new Response(textStream(frames.join("\n")), { status: 200, headers: { "Content-Type": "text/event-stream" } });
+    const peek = await executor._peekSseTransientError(response);
+    // released untouched: no overload was seen, and the bytes come back whole
+    expect(peek.matched).toBeNull();
+    expect(peek.replacementBody).toBeTruthy();
+  });
+
   it("reassembles a healthy handshake-plus-output stream byte-identical", async () => {
     const { CodexExecutor } = await import("../../open-sse/executors/codex.js");
     const executor = new CodexExecutor();

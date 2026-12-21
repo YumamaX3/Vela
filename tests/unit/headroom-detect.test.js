@@ -52,6 +52,11 @@ describe("headroom detect", () => {
       throw new Error("unexpected execSync");
     });
     mocks.execFileSync.mockImplementation((py, args) => {
+      // Every interpreter beside the binary reports a version — a real Python
+      // does whether or not it holds the package. The probe asks `python.exe`
+      // AND `python3.exe` on Windows (1830aee13); a mock that throws on the
+      // name it does not know made the probe read "not present" for both.
+      if (args.join(" ") === "--version") return Buffer.from("Python 3.13.0\n");
       if (args.join(" ") === "-m pip show headroom-ai") {
         if (py === binPython) return Buffer.from("Name: headroom-ai\nVersion: 0.26.0\n");
         throw new Error(`not installed in ${py}`);
@@ -70,14 +75,23 @@ describe("headroom detect", () => {
       if (String(cmd).includes("python --version")) return Buffer.from("Python 3.13.0\n");
       throw new Error("unexpected execSync");
     });
+    // The probe's grammar has two rules: the extra bins wear .exe on Windows
+    // (detect.js:93), but the final bare names are pushed VERBATIM — python3,
+    // python, no suffix, on every platform (detect.js:95). This case holds the
+    // package in the bare `python`, so it answers for the bare spelling; what
+    // it must also do is report a VERSION for every .exe candidate the scan
+    // walks first, or the throw reads as "not present" and the scan never
+    // survives to the bare names.
     mocks.execFileSync.mockImplementation((py, args) => {
-      if (py === "python3" && args.join(" ") === "-m pip show headroom-ai") throw new Error("not installed in python3");
-      if (py === "python" && args.join(" ") === "-m pip show headroom-ai") return Buffer.from("Name: headroom-ai\nVersion: 0.26.0\n");
-      if (py === "python" && args.join(" ").startsWith("-m pip list ")) return Buffer.from(JSON.stringify([
+      const a = args.join(" ");
+      if (a === "--version") return Buffer.from("Python 3.13.0\n");
+      if (py === "python3" && a === "-m pip show headroom-ai") throw new Error("not installed in python3");
+      if (py === "python" && a === "-m pip show headroom-ai") return Buffer.from("Name: headroom-ai\nVersion: 0.26.0\n");
+      if (py === "python" && a.startsWith("-m pip list ")) return Buffer.from(JSON.stringify([
         { name: "headroom-ai", version: "0.26.0" },
         { name: "tree-sitter", version: "0.25.0" },
       ]));
-      throw new Error(`unexpected execFileSync: ${py} ${args.join(" ")}`);
+      throw new Error(`unexpected execFileSync: ${py} ${a}`);
     });
 
     const status = await getHeadroomStatus("http://localhost:8787");

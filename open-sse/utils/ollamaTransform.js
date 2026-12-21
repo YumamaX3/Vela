@@ -2,10 +2,15 @@
 export function transformToOllama(response, model) {
   let buffer = "";
   let pendingToolCalls = {};
+  // One decoder and one encoder for the whole stream: a chunk can end
+  // mid-character, and a decoder rebuilt per chunk turns the straddling bytes
+  // of a CJK glyph or an emoji into U+FFFD.
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
   
   const transform = new TransformStream({
     transform(chunk, controller) {
-      const text = new TextDecoder().decode(chunk);
+      const text = decoder.decode(chunk, { stream: true });
       buffer += text;
       const lines = buffer.split("\n");
       buffer = lines.pop() || "";
@@ -16,7 +21,7 @@ export function transformToOllama(response, model) {
         
         if (data === "[DONE]") {
           const ollamaEnd = JSON.stringify({ model, message: { role: "assistant", content: "" }, done: true }) + "\n";
-          controller.enqueue(new TextEncoder().encode(ollamaEnd));
+          controller.enqueue(encoder.encode(ollamaEnd));
           return;
         }
 
@@ -39,7 +44,7 @@ export function transformToOllama(response, model) {
 
           if (content) {
             const ollama = JSON.stringify({ model, message: { role: "assistant", content }, done: false }) + "\n";
-            controller.enqueue(new TextEncoder().encode(ollama));
+            controller.enqueue(encoder.encode(ollama));
           }
 
           const finishReason = parsed.choices?.[0]?.finish_reason;
@@ -57,11 +62,11 @@ export function transformToOllama(response, model) {
                 message: { role: "assistant", content: "", tool_calls: formattedCalls }, 
                 done: true
               }) + "\n";
-              controller.enqueue(new TextEncoder().encode(ollama));
+              controller.enqueue(encoder.encode(ollama));
               pendingToolCalls = {};
             } else if (finishReason === "stop") {
               const ollamaEnd = JSON.stringify({ model, message: { role: "assistant", content: "" }, done: true }) + "\n";
-              controller.enqueue(new TextEncoder().encode(ollamaEnd));
+              controller.enqueue(encoder.encode(ollamaEnd));
             }
           }
         } catch (e) {
@@ -71,7 +76,7 @@ export function transformToOllama(response, model) {
     },
     flush(controller) {
       const ollamaEnd = JSON.stringify({ model, message: { role: "assistant", content: "" }, done: true }) + "\n";
-      controller.enqueue(new TextEncoder().encode(ollamaEnd));
+      controller.enqueue(encoder.encode(ollamaEnd));
     }
   });
 

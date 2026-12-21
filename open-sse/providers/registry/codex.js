@@ -1,7 +1,11 @@
 import { withCodexReviewModels } from "../models/helpers.js";
 
+// Codex CLI version seen by OpenAI's backend — the single source for the
+// version / User-Agent identity headers. The backend REFUSES models to an older
+// client (model_not_found): GPT 6.2 needs >= 0.166.0, GPT 6.3 needs >= 0.177.0.
+// Bump when the installed codex CLI is upgraded.
+const CODEX_CLI_VERSION = "0.177.1";
 const GPT_6_LITE_THINKING_LEVELS = ["low", "medium", "high", "xhigh", "max"];
-
 export default {
   id: "codex",
   priority: 30,
@@ -35,12 +39,12 @@ export default {
   transport: {
     baseUrl: "https://chatgpt.com/backend-api/codex/responses",
     format: "openai-responses",
-    cliVersion: "0.159.0",
+    cliVersion: CODEX_CLI_VERSION,
     forceStream: true,
     headers: {
       originator: "codex_cli_rs",
-      "User-Agent": "codex_cli_rs/0.159.0",
-      version: "0.159.0",
+      "User-Agent": `codex_cli_rs/${CODEX_CLI_VERSION}`,
+      version: CODEX_CLI_VERSION,
     },
     usage: {
       url: "https://chatgpt.com/backend-api/wham/usage",
@@ -49,6 +53,9 @@ export default {
     },
   },
   models: [
+    // GPT 6.3 needs a Codex client identity >= 0.177.0 (older versions get model_not_found).
+    { id: "gpt-6.3-astra", name: "GPT 6.3 Astra", responsesLite: true, thinkingLevels: GPT_6_LITE_THINKING_LEVELS },
+    { id: "gpt-6.3-astra[1m]", name: "GPT 6.3 Astra (extended context)", upstreamModelId: "gpt-6.3-astra", responsesLite: true, thinkingLevels: GPT_6_LITE_THINKING_LEVELS },
     { id: "gpt-6.1-sol", name: "GPT 6.1 Sol", responsesLite: true, thinkingLevels: GPT_6_LITE_THINKING_LEVELS },
     { id: "gpt-6.1-terra", name: "GPT 6.1 Terra", responsesLite: true, thinkingLevels: GPT_6_LITE_THINKING_LEVELS },
     { id: "gpt-6-astra", name: "GPT 6.0 Astra" },

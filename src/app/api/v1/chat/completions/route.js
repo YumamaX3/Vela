@@ -61,7 +61,14 @@ export const POST = withVoyage(async function POST(request) {
     });
   }
 
-  const response = await handleChat(request);
+  // Hand over the body already parsed above: the gate reuses it instead of
+  // parsing the request a second time (same shape the gate builds for itself).
+  const clientRawRequest = {
+    endpoint: new URL(request.url).pathname,
+    body,
+    headers: Object.fromEntries(request.headers.entries()),
+  };
+  const response = await handleChat(request, clientRawRequest);
   if (response.ok) {
     const contentType = response.headers.get("content-type") || "";
     if (contentType.includes("application/json")) {

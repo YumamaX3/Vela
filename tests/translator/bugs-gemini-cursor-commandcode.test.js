@@ -45,9 +45,11 @@ describe("OpenAI → Cursor", () => {
 });
 
 describe("OpenAI → CommandCode", () => {
-  // openai-to-commandcode.js:53-57 — safeParseJson returns {} on bad JSON (args silently lost)
-  // KNOWN BUG
-  it.fails("malformed tool arguments are not silently emptied", () => {
+  // safeParseJson's catch returns { raw: s } — the malformed text survives
+  // under `raw` (mended in the v0.5.116 carry, v1.2.71). This was an it.fails
+  // KNOWN BUG case while the catch returned {}; the marker is retired and the
+  // survival is now pinned so a regression to {} reddens it.
+  it("malformed tool arguments are not silently emptied", () => {
     const out = O2CC({
       messages: [
         { role: "user", content: "go" },
@@ -59,7 +61,7 @@ describe("OpenAI → CommandCode", () => {
     });
     const asst = out.params.messages.find((m) => m.role === "assistant");
     const call = asst.content.find((b) => b.type === "tool-call");
-    expect(Object.keys(call.input).length, "arguments silently dropped to {}").toBeGreaterThan(0);
+    expect(call.input, "arguments silently dropped to {}").toEqual({ raw: "{bad" });
   });
 
   it("image content is preserved as native CommandCode image blocks", () => {
@@ -73,7 +75,9 @@ describe("OpenAI → CommandCode", () => {
     expect(JSON.stringify(out)).not.toContain("[image omitted]");
     expect(out.params.messages[0].content).toEqual([
       { type: "text", text: "look" },
-      { type: "image", image: "data:image/png;base64,BBBB", mimeType: "image/png" },
+      // mediaType rides every block beside mimeType — carried from upstream
+      // v0.5.116 (v1.2.71); the pin follows the wire.
+      { type: "image", image: "data:image/png;base64,BBBB", mimeType: "image/png", mediaType: "image/png" },
     ]);
   });
 });

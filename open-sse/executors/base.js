@@ -140,7 +140,7 @@ export class BaseExecutor {
     return { status: response.status, message: bodyText || `HTTP ${response.status}` };
   }
 
-  async execute({ model, body, stream, credentials, signal, log, proxyOptions = null, directFetch = null }) {
+  async execute({ model, body, stream, credentials, signal, log, proxyOptions = null, directFetch = null, requestOptions: executorRequestOptions = null }) {
     const fallbackCount = this.getFallbackCount();
     let lastError = null;
     let lastStatus = 0;
@@ -169,9 +169,15 @@ export class BaseExecutor {
     };
 
     for (let urlIndex = 0; urlIndex < fallbackCount; urlIndex++) {
-      const url = this.buildUrl(model, stream, urlIndex, credentials);
+      // A request's own context — carried as a CALL-LOCAL so an executor can
+      // read it in buildUrl / buildHeaders without keeping per-request state on
+      // the shared singleton (executors are module-load singletons: a field on
+      // `this` is shared by every concurrent request, and two of them cross).
+      const requestOptions = { ...(executorRequestOptions || {}), rawBody: body };
+      const url = this.buildUrl(model, stream, urlIndex, credentials, requestOptions);
       const transformedBody = this.transformRequest(model, body, stream, credentials);
-      const headers = this.buildHeaders(credentials, stream, url, model, transformedBody);
+      requestOptions.body = transformedBody;
+      const headers = this.buildHeaders(credentials, stream, url, model, transformedBody, requestOptions);
 
       if (!retryAttemptsByUrl[urlIndex]) retryAttemptsByUrl[urlIndex] = 0;
 
