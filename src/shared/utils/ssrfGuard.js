@@ -140,6 +140,11 @@ function isBlockedIpv6Groups(g) {
   // IPv4-compatible ::a.b.c.d/96 (deprecated, still parseable) — excludes ::
   // and ::1, which already matched above.
   if ([0, 1, 2, 3, 4, 5].every(isZero) && low32 !== 0 && low32 !== 1) return isBlockedIpv4Int(low32);
+  // Teredo 2001:0000::/32 tunnels to an IPv4 CLIENT address carried, bitwise
+  // inverted, in the low 32 bits; groups 2–3 are the IPv4 server. The client
+  // tail is what the tunnel reaches, so that is what is judged — the same
+  // blocklist, applied to the obfuscated value (~x) rather than the raw one.
+  if (g[0] === 0x2001 && g[1] === 0x0000) return isBlockedIpv4Int(~low32 >>> 0);
   return false;
 }
 
@@ -203,17 +208,67 @@ export async function assertPublicUrlResolved(rawUrl) {
 // re-validated through assertPublicUrlResolved before being followed, so a
 // validated public URL can't 30x its way to an internal target. Bounded to
 // maxRedirects hops.
-export async function fetchPublic(url, init = {}, { maxRedirects = 5 } = {}) {
-  await assertPublicUrlResolved(url);
+//
+// `trustedOrigins` exempts the FIRST hop only, and only when its origin is on
+// the list — for an endpoint the OPERATOR configured (a self-hosted SearXNG
+// on a LAN address is a legitimate target). It is never a caller's choice:
+// pass only origins read from stored settings. Every redirect hop stays
+// guarded, so a trusted internal endpoint cannot be used as a trampoline.
+export async function fetchPublic(url, init = {}, { maxRedirects = 5, trustedOrigins = [] } = {}) {
+  const firstHopTrusted = trustedOrigins.length > 0 && isTrustedOrigin(url, trustedOrigins);
+  if (!firstHopTrusted) await assertPublicUrlResolved(url);
   let currentUrl = url;
+  let currentInit = init;
   for (let hop = 0; ; hop++) {
-    const res = await fetch(currentUrl, { ...init, redirect: "manual" });
+    const res = await fetch(currentUrl, { ...currentInit, redirect: "manual" });
     const isRedirect = res.status >= 300 && res.status < 400;
     const location = isRedirect ? res.headers.get("location") : null;
     if (!location) return res;
     if (hop >= maxRedirects) throw new Error("Blocked URL: too many redirects");
     const nextUrl = new URL(location, currentUrl).toString();
     await assertPublicUrlResolved(nextUrl);
+    currentInit = nextRedirectInit(currentUrl, nextUrl, res.status, currentInit);
     currentUrl = nextUrl;
+  }
+}
+
+// Headers a provider credential travels under. They are re-sent on a redirect
+// that stays on the SAME origin (a provider moving /v1 → /v2 is not a leak) and
+// dropped the moment the origin changes.
+const SENSITIVE_REDIRECT_HEADERS = [
+  "authorization",
+  "proxy-authorization",
+  "x-api-key",
+  "cookie",
+  "x-subscription-token",
+];
+const BODY_DROPPING_REDIRECT_STATUSES = new Set([301, 302, 303]);
+
+function nextRedirectInit(fromUrl, toUrl, status, init) {
+  const crossOrigin = new URL(fromUrl).origin !== new URL(toUrl).origin;
+  const method = String(init.method || "GET").toUpperCase();
+  const dropBody = BODY_DROPPING_REDIRECT_STATUSES.has(status) && method !== "GET" && method !== "HEAD";
+  if (!crossOrigin && !dropBody) return init;
+
+  const headers = new Headers(init.headers || {});
+  if (crossOrigin) for (const name of SENSITIVE_REDIRECT_HEADERS) headers.delete(name);
+  const next = { ...init, headers };
+  if (dropBody) {
+    // What every browser and the spec already do: a 301/302/303 after a POST
+    // is a GET with no body. Re-sending the body leaked it to the new target
+    // and re-played the request.
+    next.method = "GET";
+    delete next.body;
+    headers.delete("content-length");
+    headers.delete("content-type");
+  }
+  return next;
+}
+
+function isTrustedOrigin(rawUrl, trustedOrigins) {
+  try {
+    return trustedOrigins.includes(new URL(rawUrl).origin);
+  } catch {
+    return false;
   }
 }

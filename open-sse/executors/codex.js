@@ -276,19 +276,20 @@ function classifyCodexBootstrapFrame(frame) {
 export class CodexExecutor extends BaseExecutor {
   constructor() {
     super("codex", PROVIDERS.codex);
-    this._currentSessionId = null;
   }
 
   /**
-   * Override headers to add codex-specific identity headers.
-   * transformRequest runs BEFORE buildHeaders, sets this._currentSessionId.
+   * Override headers to add codex-specific identity headers. The session id is
+   * resolved from THIS request's body — never from a field on the singleton,
+   * which a concurrent request overwrites (two sessions cross-binding).
    */
-  buildHeaders(credentials, stream = true, _url = null, model = null, body = null) {
+  buildHeaders(credentials, stream = true, _url = null, model = null, body = null, requestOptions = null) {
     const headers = super.buildHeaders(credentials, stream);
     if (isCodexResponsesLiteModel(model && getModelUpstreamId("cx", model)) && !body?.tools?.some?.(tool => tool?.type === "web_search")) {
       headers["x-openai-internal-codex-responses-lite"] = "true";
     }
-    headers["session_id"] = this._currentSessionId || credentials?.connectionId || "default";
+    const sessionId = resolveCacheSessionId(body ?? requestOptions?.rawBody, credentials);
+    headers["session_id"] = sessionId || credentials?.connectionId || "default";
     // Identify client type to Codex backend (matches official codex CLI)
     if (!headers["originator"]) headers["originator"] = "codex_cli_rs";
     // Account/workspace binding header — required when multiple Codex accounts
@@ -306,9 +307,12 @@ export class CodexExecutor extends BaseExecutor {
     return headers;
   }
 
-  buildUrl(model, stream, urlIndex = 0, credentials = null) {
+  buildUrl(model, stream, urlIndex = 0, credentials = null, requestOptions = null) {
     const base = super.buildUrl(model, stream, urlIndex, credentials);
-    return this._isCompact ? `${base}/compact` : base;
+    // Read off the body the CALLER sent: the base runs buildUrl BEFORE
+    // transformRequest, so a flag read off the transformed body — or off the
+    // singleton — was always the previous request's.
+    return requestOptions?.rawBody?._compact ? `${base}/compact` : base;
   }
 
   async refreshCredentials(credentials, log) {
@@ -345,7 +349,7 @@ export class CodexExecutor extends BaseExecutor {
   async execute(args) {
     const imgCount = Array.isArray(args.body?.input) ? args.body.input.reduce((n, it) => n + (Array.isArray(it.content) ? it.content.filter(c => c.type === "image_url").length : 0), 0) : 0;
     const inputLen = Array.isArray(args.body?.input) ? args.body.input.length : 0;
-    dbg("CODEX", `execute start | inputItems=${inputLen} | images=${imgCount} | sessionId=${this._currentSessionId || "pending"}`);
+    dbg("CODEX", `execute start | inputItems=${inputLen} | images=${imgCount} | sessionId=${resolveCacheSessionId(args.body, args.credentials) || "pending"}`);
     if (imgCount > 0) {
       const t0 = Date.now();
       await this.prefetchImages(args.body);
@@ -428,6 +432,12 @@ export class CodexExecutor extends BaseExecutor {
     const bootstrapState = { pending: "" };
     let text = "";
     let bufferedHandshakes = 0;
+    // Keepalives are bare comment frames (": ping"). They carry no output and
+    // no decision, so they must not spend the handshake budget: a long queue
+    // heartbeats many times before its overload arrives, and counting each one
+    // released the stream untouched at sixteen — committing the empty 200 the
+    // handshake exists to prevent. They are bounded separately, by bytes.
+    let bufferedKeepalives = 0;
     let matched = null;
     let message = null;
     let accountFallback = false;
@@ -464,12 +474,18 @@ export class CodexExecutor extends BaseExecutor {
               release = true;
               break;
             }
-            if (classified.kind === "comment" || classified.kind === "handshake") {
+            if (classified.kind === "handshake") {
               // Bound the uncommitted window; past the limit the stream is released untouched.
               if (++bufferedHandshakes > CODEX_SSE_BOOTSTRAP_MAX_EVENTS) {
                 release = true;
                 break;
               }
+              continue;
+            }
+            if (classified.kind === "comment") {
+              // A keepalive spends nothing here; the byte ceiling above still
+              // bounds a stream that only ever heartbeats.
+              bufferedKeepalives += 1;
               continue;
             }
             release = true; // first output or a non-overload terminal failure
@@ -553,10 +569,13 @@ export class CodexExecutor extends BaseExecutor {
    * Image fetching is handled separately in prefetchImages() so this stays sync.
    */
   transformRequest(model, body, stream, credentials) {
-    this._isCompact = !!body._compact;
+    // The compaction flag is read in buildUrl off the RAW body the caller sent
+    // (the base hands it there as a call-local); dropped here so it never
+    // travels upstream.
     delete body._compact;
-    // Resolve conversation-stable session_id (priority: body → assistant-text → workspace → machine)
-    this._currentSessionId = resolveCacheSessionId(body, credentials);
+    // Resolve conversation-stable session_id (priority: body → assistant-text → workspace → machine).
+    // A local, not a field: a concurrent request on this singleton would overwrite it.
+    const sessionId = resolveCacheSessionId(body, credentials);
     // Convert string input to array format (Codex API requires input as array)
     const normalized = normalizeResponsesInput(body.input);
     if (normalized) body.input = normalized;
@@ -612,9 +631,10 @@ export class CodexExecutor extends BaseExecutor {
     // Ensure store is false (Codex requirement)
     body.store = false;
 
-    // Inject prompt_cache_key for stable Codex prompt caching
-    if (!body.prompt_cache_key && this._currentSessionId) {
-      body.prompt_cache_key = this._currentSessionId;
+    // Inject prompt_cache_key for stable Codex prompt caching — the SAME value
+    // the session_id header carries, so cache and session agree.
+    if (!body.prompt_cache_key && sessionId) {
+      body.prompt_cache_key = sessionId;
     }
 
     // Map virtual Codex review models to the upstream Codex model before suffix parsing.

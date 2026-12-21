@@ -129,9 +129,12 @@ export async function GET(request, { params }) {
       if (!["codex", "xai"].includes(provider)) {
         return NextResponse.json({ error: "Proxy only supported for codex/xai/trae/windsurf/zed" }, { status: 400 });
       }
-      const appPort = searchParams.get("app_port");
-      if (!appPort) {
-        return NextResponse.json({ error: "Missing app_port" }, { status: 400 });
+      const appPortRaw = searchParams.get("app_port");
+      // A strict integer in 1..65535. `Number("abc")` is NaN and `Number("")` is
+      // 0; both used to reach the proxy start and bind a port nobody chose.
+      const appPort = /^\d{1,5}$/.test(appPortRaw || "") ? Number(appPortRaw) : NaN;
+      if (!Number.isInteger(appPort) || appPort < 1 || appPort > 65535) {
+        return NextResponse.json({ error: "app_port must be an integer between 1 and 65535" }, { status: 400 });
       }
       const state = searchParams.get("state");
       const codeVerifier = searchParams.get("code_verifier");
@@ -162,7 +165,13 @@ export async function GET(request, { params }) {
       else return NextResponse.json({ error: "Poll only supported for codex/xai/trae/windsurf/zed" }, { status: 400 });
       if (!session) return NextResponse.json({ status: "unknown" });
       if (session.status === "done" || session.status === "error") {
-        const payload = { ...session };
+        // Reply with the OUTCOME only. The session object holds the exchange's
+        // secrets — for zed its `codeVerifier` IS the RSA private key that
+        // decrypts the access token — and the modal reads nothing but
+        // `status` and `error`. Spreading the whole session handed a caller
+        // the keyring to answer a two-word question.
+        const payload = { status: session.status };
+        if (session.status === "error" && session.error) payload.error = session.error;
         if (provider === "trae") clearTraeSession(state);
         else if (provider === "windsurf") clearWindsurfSession(state);
         else if (provider === "zed") clearZedSession(state);

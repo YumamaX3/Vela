@@ -3,6 +3,7 @@ import REGISTRY from "./registry/index.js";
 import { PROVIDER_DEFAULTS } from "./schema.js";
 import { normalizeModel } from "./models/schema.js";
 import { buildTtsProviderModels } from "../config/ttsModels.js";
+import { isEnvBackedOauth, hasOauthClient } from "../config/oauthClients.js";
 
 // oauth block is canonical for these fields; inject into transport so executors reading
 // this.config.{clientId,clientSecret,tokenUrl} keep working without duplicating in transport
@@ -18,6 +19,16 @@ function buildTransport(transport, oauth) {
     }
   }
   return t;
+}
+
+// The block a provider publishes. Its urls and timings always belong to the
+// provider. For a provider whose client pair carries a secret (env-backed in
+// config/oauthClients.js) and whose pair is not configured, the block carries
+// NO client: sign-in is off for that provider alone, and there is never a
+// fallback. Public PKCE clients are not env-backed and publish untouched.
+export function publishableOauth(entry) {
+  if (!isEnvBackedOauth(entry.id) || hasOauthClient(entry.id)) return entry.oauth;
+  return { ...entry.oauth, clientId: undefined, clientSecret: undefined };
 }
 
 const MEDIA_KEYS = new Set([
@@ -37,7 +48,10 @@ for (const entry of REGISTRY) {
     if (entry.transports) PROVIDERS[entry.id].transports = entry.transports;
   }
   if (entry.models !== undefined) PROVIDER_MODELS[entry.alias || entry.id] = entry.models.map(normalizeModel);
-  if (entry.oauth) PROVIDER_OAUTH[entry.id] = entry.oauth;
+  // The oauth block is published whenever the provider has one — its urls and
+  // timings belong to the provider. Its client comes from the environment
+  // (config/oauthClients.js) for the providers whose pair carries a secret.
+  if (entry.oauth) PROVIDER_OAUTH[entry.id] = publishableOauth(entry);
   // Build PROVIDER_MEDIA from top-level fields (post-migration) + legacy entry.media
   const mediaFields = {};
   for (const k of MEDIA_KEYS) {

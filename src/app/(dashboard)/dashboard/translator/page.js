@@ -5,8 +5,10 @@ import { Card, Button } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import PageShell from "@/shared/components/layouts/PageShell";
 import dynamic from "next/dynamic";
+// The Monaco loader wiring (and the version pin it applies) lives with the pin.
+import { loadEditorModule } from "@/shared/constants/monaco";
 
-const Editor = dynamic(() => import("@monaco-editor/react"), { ssr: false });
+const Editor = dynamic(() => loadEditorModule(), { ssr: false });
 
 // 7 steps matching requestLogger files exactly
 const STEPS = [
